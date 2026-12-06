@@ -3,6 +3,8 @@ import 'package:jaspr/jaspr.dart';
 
 import '../../core/components/app_footer.dart';
 import '../../core/components/app_header.dart';
+import '../../core/components/backend_page_body.dart';
+import '../../core/components/page_metadata.dart';
 import '../../core/components/get_in_touch_view.dart';
 import 'views/core_principles_view.dart';
 import 'views/intro_about_us_view.dart';
@@ -17,14 +19,10 @@ class AboutPage extends StatelessComponent {
   Component build(BuildContext context) {
     return .fragment([
       Document.html(attributes: const {'class': 'dark'}),
-      Document.head(
-        title: 'About | Brothers-Tech',
-        meta: {
-          'description': 'Meet the Brothers-Tech team and learn how we build practical, reliable digital products.',
-        },
-        children: [
-          link(href: "favicon.svg", rel: "icon", type: "image/svg+xml"),
-        ],
+      const PageMetadata(
+        pageKey: 'about',
+        fallbackTitle: 'About | Brothers-Tech',
+        fallbackDescription: 'Meet the Brothers-Tech team and learn how we build practical, reliable digital products.',
       ),
       Document.body(
         attributes: {'class': "bg-background font-body-md text-on-surface antialiased min-h-screen flex flex-col"},
@@ -63,13 +61,18 @@ class AboutPage extends StatelessComponent {
                           "pointer-events-none absolute top-[70%] -left-32 w-[500px] h-[300px] bg-primary-container/10 rounded-full blur-[130px] opacity-50",
                       [],
                     ),
-                    IntroAboutUsView(),
-                    CorePrinciplesView(),
-                    OurJourneyView(),
-                    PhilosophiesView(),
-                    TeamMembersView(),
-                    SpecializationBarView(),
-                    GetInTouchView(),
+                    BackendPageBody(
+                      pageKey: 'about',
+                      fallback: [
+                        IntroAboutUsView(),
+                        CorePrinciplesView(),
+                        OurJourneyView(),
+                        PhilosophiesView(),
+                        TeamMembersView(),
+                        SpecializationBarView(),
+                        GetInTouchView(),
+                      ],
+                    ),
                   ],
                 ),
               ],

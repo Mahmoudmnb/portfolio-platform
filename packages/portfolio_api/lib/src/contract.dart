@@ -82,6 +82,56 @@ const writeSchemas = <String, Map<String, dynamic>>{
         },
         "maxItems": 20,
       },
+      "project_type": {
+        "type": ["string", "null"],
+        "enum": ["mobile_app", "web_app", "desktop_app", "platform", null],
+      },
+      "platforms": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": ["android", "ios", "web", "windows", "macos", "linux"],
+        },
+        "maxItems": 6,
+      },
+      "store_links": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "platform": {
+              "type": "string",
+              "enum": ["android", "ios", "web", "windows", "macos", "linux"],
+            },
+            "label": {"type": "string", "maxLength": 80},
+            "url": {"type": "string", "maxLength": 2048, "format": "uri"},
+          },
+          "required": ["platform", "label", "url"],
+          "additionalProperties": false,
+        },
+        "maxItems": 10,
+      },
+      "challenge": {
+        "type": ["string", "null"],
+        "maxLength": 10000,
+      },
+      "solution": {
+        "type": ["string", "null"],
+        "maxLength": 10000,
+      },
+      "outcomes": {
+        "type": "array",
+        "items": {"type": "string", "maxLength": 1000},
+        "maxItems": 30,
+      },
+      "seo_title": {
+        "type": ["string", "null"],
+        "maxLength": 180,
+      },
+      "seo_description": {
+        "type": ["string", "null"],
+        "maxLength": 500,
+      },
     },
     "required": ["kind", "title", "summary", "description"],
     "additionalProperties": false,
@@ -168,10 +218,61 @@ const writeSchemas = <String, Map<String, dynamic>>{
         },
         "maxItems": 20,
       },
+      "project_type": {
+        "type": ["string", "null"],
+        "enum": ["mobile_app", "web_app", "desktop_app", "platform", null],
+      },
+      "platforms": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": ["android", "ios", "web", "windows", "macos", "linux"],
+        },
+        "maxItems": 6,
+      },
+      "store_links": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "platform": {
+              "type": "string",
+              "enum": ["android", "ios", "web", "windows", "macos", "linux"],
+            },
+            "label": {"type": "string", "maxLength": 80},
+            "url": {"type": "string", "maxLength": 2048, "format": "uri"},
+          },
+          "required": ["platform", "label", "url"],
+          "additionalProperties": false,
+        },
+        "maxItems": 10,
+      },
+      "challenge": {
+        "type": ["string", "null"],
+        "maxLength": 10000,
+      },
+      "solution": {
+        "type": ["string", "null"],
+        "maxLength": 10000,
+      },
+      "outcomes": {
+        "type": "array",
+        "items": {"type": "string", "maxLength": 1000},
+        "maxItems": 30,
+      },
+      "seo_title": {
+        "type": ["string", "null"],
+        "maxLength": 180,
+      },
+      "seo_description": {
+        "type": ["string", "null"],
+        "maxLength": 500,
+      },
     },
     "required": [],
     "additionalProperties": false,
-    "description": "Omitted fields remain unchanged. Null clears only nullable fields. Supplied relation/link arrays replace the entire set; [] clears. Last write wins; refetch after update. Related media must be ready. Explicit slugs must be unique; title updates never regenerate slugs.",
+    "description":
+        "Omitted fields remain unchanged. Null clears only nullable fields. Supplied relation/link arrays replace the entire set; [] clears. Last write wins; refetch after update. Related media must be ready. Explicit slugs must be unique; title updates never regenerate slugs.",
   },
   "CategoryCreate": {
     "type": "object",
@@ -216,7 +317,8 @@ const writeSchemas = <String, Map<String, dynamic>>{
     },
     "required": [],
     "additionalProperties": false,
-    "description": "Omitted fields remain unchanged. Null clears only nullable fields. Supplied relation/link arrays replace the entire set; [] clears. Last write wins; refetch after update. Related media must be ready. Explicit slugs must be unique; title updates never regenerate slugs.",
+    "description":
+        "Omitted fields remain unchanged. Null clears only nullable fields. Supplied relation/link arrays replace the entire set; [] clears. Last write wins; refetch after update. Related media must be ready. Explicit slugs must be unique; title updates never regenerate slugs.",
   },
   "TechnologyCreate": {
     "type": "object",
@@ -253,7 +355,8 @@ const writeSchemas = <String, Map<String, dynamic>>{
     },
     "required": [],
     "additionalProperties": false,
-    "description": "Omitted fields remain unchanged. Null clears only nullable fields. Supplied relation/link arrays replace the entire set; [] clears. Last write wins; refetch after update. Related media must be ready. Explicit slugs must be unique; title updates never regenerate slugs.",
+    "description":
+        "Omitted fields remain unchanged. Null clears only nullable fields. Supplied relation/link arrays replace the entire set; [] clears. Last write wins; refetch after update. Related media must be ready. Explicit slugs must be unique; title updates never regenerate slugs.",
   },
   "TeamMemberCreate": {
     "type": "object",
@@ -314,7 +417,8 @@ const writeSchemas = <String, Map<String, dynamic>>{
     },
     "required": [],
     "additionalProperties": false,
-    "description": "Omitted fields remain unchanged. Null clears only nullable fields. Supplied relation/link arrays replace the entire set; [] clears. Last write wins; refetch after update. Related media must be ready. Explicit slugs must be unique; title updates never regenerate slugs.",
+    "description":
+        "Omitted fields remain unchanged. Null clears only nullable fields. Supplied relation/link arrays replace the entire set; [] clears. Last write wins; refetch after update. Related media must be ready. Explicit slugs must be unique; title updates never regenerate slugs.",
   },
   "ServiceCreate": {
     "type": "object",
@@ -338,6 +442,33 @@ const writeSchemas = <String, Map<String, dynamic>>{
         "maximum": 1000000,
       },
       "is_active": {"type": "boolean"},
+      "features": {
+        "type": "array",
+        "items": {"type": "string", "maxLength": 1000},
+        "maxItems": 30,
+      },
+      "cta_label": {
+        "type": ["string", "null"],
+        "maxLength": 80,
+      },
+      "cta_url": {
+        "type": ["string", "null"],
+        "maxLength": 2048,
+        "description":
+            "HTTP(S) URL without credentials or a local path matching ^/(?!/)[a-zA-Z0-9/_-]*\$.",
+      },
+      "seo_title": {
+        "type": ["string", "null"],
+        "maxLength": 180,
+      },
+      "seo_description": {
+        "type": ["string", "null"],
+        "maxLength": 500,
+      },
+      "cover_media_id": {
+        "type": ["integer", "null"],
+        "minimum": 1,
+      },
     },
     "required": ["title", "summary", "description"],
     "additionalProperties": false,
@@ -364,10 +495,38 @@ const writeSchemas = <String, Map<String, dynamic>>{
         "maximum": 1000000,
       },
       "is_active": {"type": "boolean"},
+      "features": {
+        "type": "array",
+        "items": {"type": "string", "maxLength": 1000},
+        "maxItems": 30,
+      },
+      "cta_label": {
+        "type": ["string", "null"],
+        "maxLength": 80,
+      },
+      "cta_url": {
+        "type": ["string", "null"],
+        "maxLength": 2048,
+        "description":
+            "HTTP(S) URL without credentials or a local path matching ^/(?!/)[a-zA-Z0-9/_-]*\$.",
+      },
+      "seo_title": {
+        "type": ["string", "null"],
+        "maxLength": 180,
+      },
+      "seo_description": {
+        "type": ["string", "null"],
+        "maxLength": 500,
+      },
+      "cover_media_id": {
+        "type": ["integer", "null"],
+        "minimum": 1,
+      },
     },
     "required": [],
     "additionalProperties": false,
-    "description": "Omitted fields remain unchanged. Null clears only nullable fields. Supplied relation/link arrays replace the entire set; [] clears. Last write wins; refetch after update. Related media must be ready. Explicit slugs must be unique; title updates never regenerate slugs.",
+    "description":
+        "Omitted fields remain unchanged. Null clears only nullable fields. Supplied relation/link arrays replace the entire set; [] clears. Last write wins; refetch after update. Related media must be ready. Explicit slugs must be unique; title updates never regenerate slugs.",
   },
   "SettingsCreate": {
     "type": "object",
@@ -384,10 +543,42 @@ const writeSchemas = <String, Map<String, dynamic>>{
       "default_seo_description": {"type": "string", "maxLength": 500},
       "social_links": {
         "type": "array",
-        "items": {"\$ref": "#/components/schemas/Link"},
+        "items": {"\$ref": "#/components/schemas/SocialLink"},
         "maxItems": 10,
       },
       "logo_media_id": {
+        "type": ["integer", "null"],
+        "minimum": 1,
+      },
+      "phone": {
+        "type": ["string", "null"],
+        "maxLength": 255,
+      },
+      "location": {
+        "type": ["string", "null"],
+        "maxLength": 255,
+      },
+      "availability_text": {
+        "type": ["string", "null"],
+        "maxLength": 255,
+      },
+      "navigation": {
+        "type": "array",
+        "items": {"\$ref": "#/components/schemas/NavigationLink"},
+        "maxItems": 20,
+      },
+      "footer": {"\$ref": "#/components/schemas/Footer"},
+      "shared_cta": {"\$ref": "#/components/schemas/ContentCta"},
+      "legal_links": {"\$ref": "#/components/schemas/LegalLinks"},
+      "logo_light_media_id": {
+        "type": ["integer", "null"],
+        "minimum": 1,
+      },
+      "logo_dark_media_id": {
+        "type": ["integer", "null"],
+        "minimum": 1,
+      },
+      "favicon_media_id": {
         "type": ["integer", "null"],
         "minimum": 1,
       },
@@ -437,11 +628,55 @@ const writeSchemas = <String, Map<String, dynamic>>{
         "type": "string",
         "maxLength": 72,
         "minLength": 12,
-        "description": "At least 12 characters, mixed case and numbers; maximum 72 UTF-8 bytes for bcrypt.",
+        "description":
+            "At least 12 characters, mixed case and numbers; maximum 72 UTF-8 bytes for bcrypt.",
       },
       "password_confirmation": {"type": "string", "maxLength": 1024},
     },
     "required": ["current_password", "password", "password_confirmation"],
+    "additionalProperties": false,
+  },
+  "PageWrite": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": ["draft", "published"],
+      },
+      "content": {
+        "anyOf": [
+          {"\$ref": "#/components/schemas/HomePageContent"},
+          {"\$ref": "#/components/schemas/AboutPageContent"},
+          {"\$ref": "#/components/schemas/ServicesPageContent"},
+          {"\$ref": "#/components/schemas/ProjectsPageContent"},
+          {"\$ref": "#/components/schemas/ContactPageContent"},
+        ],
+      },
+      "seo": {"\$ref": "#/components/schemas/PageSeoWrite"},
+      "og_image_media_id": {
+        "type": ["integer", "null"],
+        "minimum": 1,
+      },
+      "featured_entry_ids": {
+        "type": "array",
+        "items": {"type": "integer", "minimum": 1},
+        "maxItems": 30,
+      },
+    },
+    "required": ["status", "content", "seo"],
+    "additionalProperties": false,
+    "description":
+        "PUT upserts one of five fixed page keys; content and seo replace whole objects. Optional og_image_media_id and featured_entry_ids preserve current values when omitted; null clears the image and [] clears entries. Content section names must match the path page_key. Only ready media may be attached. English only. No concurrent-edit version check; refetch after save.",
+  },
+  "MediaMetadataUpdate": {
+    "type": "object",
+    "properties": {
+      "alt_text": {
+        "type": ["string", "null"],
+        "maxLength": 500,
+      },
+    },
+    "required": ["alt_text"],
     "additionalProperties": false,
   },
 };

@@ -141,4 +141,3 @@ class OurServicesView extends StatelessComponent {
     );
   }
 }
-

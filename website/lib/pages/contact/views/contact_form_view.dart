@@ -8,6 +8,28 @@ import '../../../core/utils/app_constants.dart';
 
 @client
 class ContactFormView extends StatefulComponent {
+  const ContactFormView({
+    this.nameLabel = 'Your Name',
+    this.emailLabel = 'Work Email',
+    this.subjectLabel = 'Subject',
+    this.messageLabel = 'Tell us about your project',
+    this.submitLabel = 'Send Inquiry',
+    this.sendingLabel = 'Sending...',
+    this.successMessage = 'Your inquiry has been received.',
+    this.errorMessage = "We couldn't send your inquiry. Please try again shortly.",
+    this.confidentialityNote = 'Your project details remain confidential',
+    super.key,
+  });
+  final String nameLabel;
+  final String emailLabel;
+  final String subjectLabel;
+  final String messageLabel;
+  final String submitLabel;
+  final String sendingLabel;
+  final String successMessage;
+  final String errorMessage;
+  final String confidentialityNote;
+
   @override
   State createState() => ContactFormViewState();
 }
@@ -107,6 +129,7 @@ class ContactFormViewState extends State<ContactFormView> {
           "email": email,
           "subject": subject,
           "message": message,
+          "source_page": "/contact",
           "website": "",
         }),
       );
@@ -127,7 +150,7 @@ class ContactFormViewState extends State<ContactFormView> {
       } else if (res.statusCode == 429) {
         error = "Too many requests. Please wait a moment and try again.";
       } else {
-        error = "We couldn't send your inquiry. Please try again shortly.";
+        error = component.errorMessage;
       }
     } catch (_) {
       error = "We couldn't reach the server. Check your connection and try again.";
@@ -173,7 +196,7 @@ class ContactFormViewState extends State<ContactFormView> {
                               [
                                 span(
                                   [
-                                    .text("Your Name"),
+                                    .text(component.nameLabel),
                                   ],
                                 ),
                               ],
@@ -213,7 +236,7 @@ class ContactFormViewState extends State<ContactFormView> {
                               [
                                 span(
                                   [
-                                    .text("Work Email"),
+                                    .text(component.emailLabel),
                                   ],
                                 ),
                               ],
@@ -255,7 +278,7 @@ class ContactFormViewState extends State<ContactFormView> {
                           [
                             span(
                               [
-                                .text("Subject"),
+                                .text(component.subjectLabel),
                               ],
                             ),
                           ],
@@ -287,7 +310,7 @@ class ContactFormViewState extends State<ContactFormView> {
                           [
                             span(
                               [
-                                .text("Tell us about your project"),
+                                .text(component.messageLabel),
                               ],
                             ),
                           ],
@@ -355,14 +378,14 @@ class ContactFormViewState extends State<ContactFormView> {
                               ),
                               span(
                                 [
-                                  .text("Sending..."),
+                                  .text(component.sendingLabel),
                                 ],
                               ),
                             ] else ...[
                               // Normal State
                               span(
                                 [
-                                  .text("Send Inquiry"),
+                                  .text(component.submitLabel),
                                 ],
                               ),
                               span(
@@ -408,7 +431,7 @@ class ContactFormViewState extends State<ContactFormView> {
                             ),
                             span(
                               [
-                                .text("Your project details remain confidential"),
+                                .text(component.confidentialityNote),
                               ],
                             ),
                           ],
@@ -433,7 +456,7 @@ class ContactFormViewState extends State<ContactFormView> {
                               p(
                                 classes: "font-medium text-on-surface",
                                 [
-                                  .text(" Inquiry dispatched to our lead engineering room. "),
+                                  .text(component.successMessage),
                                 ],
                               ),
                               p(

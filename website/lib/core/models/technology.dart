@@ -2,9 +2,9 @@ class Technology {
   final int id;
   final String slug;
   final String name;
-  final String websiteUrl;
-  final DateTime createdAt;
-  final DateTime updatedAt;
+  final String? websiteUrl;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   Technology({
     required this.id,
@@ -21,9 +21,9 @@ class Technology {
       id: json['id'] as int,
       slug: json['slug'] as String,
       name: json['name'] as String,
-      websiteUrl: json['website_url'] as String,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      websiteUrl: json['website_url'] as String?,
+      createdAt: json['created_at'] is String ? DateTime.parse(json['created_at'] as String) : null,
+      updatedAt: json['updated_at'] is String ? DateTime.parse(json['updated_at'] as String) : null,
     );
   }
 
@@ -34,8 +34,8 @@ class Technology {
       'slug': slug,
       'name': name,
       'website_url': websiteUrl,
-      'created_at': createdAt.toIso8601String(),
-      'updated_at': updatedAt.toIso8601String(),
+      'created_at': createdAt?.toIso8601String(),
+      'updated_at': updatedAt?.toIso8601String(),
     };
   }
 }

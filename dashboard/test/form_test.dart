@@ -84,6 +84,55 @@ void main() {
     expect(find.text('Open editor'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('store link editor includes required platform field', (
+    tester,
+  ) async {
+    final api = await open(tester);
+    await fill(tester, 'title', 'Prime');
+    await fill(tester, 'summary', 'Medical education platform');
+    await fill(tester, 'description', 'Learning resources');
+    await tester.scrollUntilVisible(
+      find.text('Add Store Links'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Add Store Links'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('store_links.0.platform')),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('store_links.0.label')),
+      'Download on the App Store',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('store_links.0.url')),
+      'https://apps.apple.com/app/example',
+    );
+    await tester.tap(find.byKey(const ValueKey('store_links.0.platform')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ios').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Save changes'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    expect(api.writes, hasLength(1));
+    expect(api.writes.single['store_links'], [
+      {
+        'platform': 'ios',
+        'label': 'Download on the App Store',
+        'url': 'https://apps.apple.com/app/example',
+      },
+    ]);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'dirty system back requires confirmation and discard clears draft',
     (tester) async {

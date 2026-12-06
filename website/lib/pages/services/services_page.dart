@@ -3,6 +3,8 @@ import 'package:jaspr/jaspr.dart';
 
 import '../../core/components/app_footer.dart';
 import '../../core/components/app_header.dart';
+import '../../core/components/backend_page_body.dart';
+import '../../core/components/page_metadata.dart';
 import '../../core/components/get_in_touch_view.dart';
 import 'views/how_we_build_view.dart';
 import 'views/our_services_view.dart';
@@ -15,14 +17,10 @@ class ServicesPage extends StatelessComponent {
   Component build(BuildContext context) {
     return .fragment([
       Document.html(attributes: const {'class': 'dark'}),
-      Document.head(
-        title: 'Services | Brothers-Tech',
-        meta: {
-          'description': 'Explore Brothers-Tech mobile, web, desktop, cloud, and AI software development services.',
-        },
-        children: [
-          link(href: "favicon.svg", rel: "icon", type: "image/svg+xml"),
-        ],
+      const PageMetadata(
+        pageKey: 'services',
+        fallbackTitle: 'Services | Brothers-Tech',
+        fallbackDescription: 'Explore Brothers-Tech mobile, web, desktop, cloud, and AI software development services.',
       ),
       Document.body(attributes: {'class': "bg-surface font-body-md text-on-surface antialiased"}),
 
@@ -42,11 +40,16 @@ class ServicesPage extends StatelessComponent {
             div(
               classes: "flex flex-col w-full",
               [
-                OurServicesView(),
-                FeaturesView(),
-                HowWeBuildView(),
-                SolutionsView(),
-                GetInTouchView(),
+                BackendPageBody(
+                  pageKey: 'services',
+                  fallback: [
+                    OurServicesView(),
+                    FeaturesView(),
+                    HowWeBuildView(),
+                    SolutionsView(),
+                    GetInTouchView(),
+                  ],
+                ),
               ],
             ),
           ],

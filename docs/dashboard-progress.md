@@ -30,3 +30,22 @@ Live integration used a new `dashboard_20261021_testing` PostgreSQL database, an
 See dashboard-completion.md for commands, artifact and limits; dashboard-development.md for reproducible setup; dashboard-design.md for screen mapping and deliberate adaptations.
 
 Final handoff: 30 shared-client tests and 32 dashboard tests pass; final Android smoke passes in 29 seconds. Normal debug APK preserved under dashboard/build/review with checksum in dashboard-completion.md. Generated test owner disabled/tokens revoked; spawned API, worker and emulator shut down. No production deployment, signing, commit or publication occurred.
+
+## Backend content update — 2026-12-04
+
+Implemented the dashboard handoff in `dashboard/plans/plan.md` against the current OpenAPI contract:
+
+- Regenerated the pure-Dart response/write contract for pages and the expanded settings, entries, services, team, media and inquiry resources. Added forward-compatible page maps, empty-list defaults for older records, nullable legacy processed media sizes, content enums, page methods and media alt-text upload/update methods.
+- Added Website pages under More with fixed Home/About/Services/Projects/Contact routes, missing-page initialization, structured nested editors, complete-object PUT, ordered featured IDs, SEO/robots fields, draft visibility warning, unsaved-change protection and refetch-after-save.
+- Extended existing editors for project type/challenge/solution/outcomes/platforms/store links/SEO, service features/cover/CTA/SEO, team/social visibility, settings contact/branding/navigation/footer/CTA/legal fields, media alt text and processed/source metadata, and inquiry source page.
+
+Checks actually executed from the local workspace:
+
+- `dart analyze` in `packages/portfolio_api`: passed with no issues.
+- `dart test` in `packages/portfolio_api`: 32 passed.
+- `flutter analyze` in `dashboard`: passed with no issues.
+- `flutter test` in `dashboard`: 37 passed.
+- `flutter build apk --debug` in `dashboard`: passed; `build/app/outputs/flutter-apk/app-debug.apk` produced (114 MiB reported by `ls`).
+- `git diff --check`: passed.
+
+Limitations: no emulator/physical-device gesture pass, Figma comparison, staging/production call, deployment, inbox delivery, or public-site acceptance was performed in this update. Disposable real MySQL/MariaDB integration was not run because this client-only workspace change did not start or modify a backend environment; therefore the plan's end-to-end page/media/public visibility scenarios remain an external integration gate. Existing unrelated SDK constraint and lockfile edits, plus the supplied untracked `plan/` and `dashboard/plans/` handoff files, were preserved.

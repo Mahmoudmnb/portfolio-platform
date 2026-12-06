@@ -5,6 +5,7 @@ import 'pages/about/about_page.dart';
 import 'pages/contact/contact_page.dart';
 import 'pages/home/home_page.dart';
 import 'pages/projects/projects_page.dart';
+import 'pages/projects/project_detail_page.dart';
 import 'pages/services/services_page.dart';
 
 class App extends StatelessComponent {
@@ -28,6 +29,10 @@ class App extends StatelessComponent {
           path: '/projects',
           title: 'Projects | Brothers-Tech',
           builder: (_, _) => const ProjectsPage(),
+        ),
+        Route(
+          path: '/projects/:slug',
+          builder: (_, state) => ProjectDetailPage(slug: state.params['slug']!),
         ),
         Route(
           path: '/about',

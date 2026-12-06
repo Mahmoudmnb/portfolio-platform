@@ -7,10 +7,31 @@ class AppConstants {
   const AppConstants._();
 
   // endpoints
-  static const baseUrl = "https://api.mahmoudbannan.com/api/v1";
+  static const baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://api.mahmoudbannan.com/api/v1',
+  );
+  static const analyticsEnabled = bool.fromEnvironment(
+    'ANALYTICS_ENABLED',
+    defaultValue: false,
+  );
   static const inquiries = "$baseUrl/inquiries";
   static const entries = "$baseUrl/entries";
   static const teamMember = "$baseUrl/team-members";
+
+  static Uri apiUri(String path, [Map<String, String>? query]) {
+    final base = Uri.parse(baseUrl);
+    if (base.scheme != 'http' && base.scheme != 'https') {
+      throw StateError('API_BASE_URL must use HTTP or HTTPS.');
+    }
+    if (!base.path.endsWith('/api/v1')) {
+      throw StateError('API_BASE_URL must end in /api/v1.');
+    }
+    return base.replace(
+      path: '${base.path}/${path.replaceFirst(RegExp(r'^/+'), '')}',
+      queryParameters: query,
+    );
+  }
 
   static const List<ProjectCard> projects = [
     ProjectCard(

@@ -16,6 +16,7 @@ class UploadScreen extends ConsumerStatefulWidget {
 }
 
 class _UploadScreenState extends ConsumerState<UploadScreen> {
+  final altController = TextEditingController();
   bool busy = false;
   double? progress;
   Object? error;
@@ -23,6 +24,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
   Directory? staging;
   @override
   void dispose() {
+    altController.dispose();
     cancel?.cancel();
     staging?.delete(recursive: true).catchError((_) => Directory(''));
     super.dispose();
@@ -58,6 +60,9 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
           .upload(
             copy.path,
             file.name,
+            altText: altController.text.trim().isEmpty
+                ? null
+                : altController.text.trim(),
             cancel: cancel,
             progress: (sent, total) {
               if (mounted) {
@@ -95,6 +100,16 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
           ),
           const SizedBox(height: 24),
           if (error != null) ErrorPanel(error!),
+          TextField(
+            controller: altController,
+            enabled: !busy,
+            maxLength: 500,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Alternative text (optional)',
+              helperText: 'Describe the image content, not its filename.',
+            ),
+          ),
           if (busy) ...[
             LinearProgressIndicator(value: progress),
             Text(
@@ -134,6 +149,7 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen>
   int ticks = 0;
   DateTime? started;
   bool active = true, loading = false, removing = false, timedOut = false;
+  bool savingAlt = false;
   @override
   void initState() {
     super.initState();
@@ -230,6 +246,48 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen>
     }
   }
 
+  Future<void> editAlt() async {
+    final controller = TextEditingController(
+      text: media?['alt']?.toString() ?? '',
+    );
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Alternative text'),
+        content: TextField(controller: controller, maxLength: 500, maxLines: 4),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !mounted) {
+      controller.dispose();
+      return;
+    }
+    setState(() => savingAlt = true);
+    try {
+      await ref
+          .read(apiProvider)
+          .updateMediaAlt(
+            widget.id,
+            controller.text.trim().isEmpty ? null : controller.text.trim(),
+          );
+      await check();
+    } catch (e) {
+      if (mounted) setState(() => error = e);
+    } finally {
+      controller.dispose();
+      if (mounted) setState(() => savingAlt = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Image details')),
@@ -252,6 +310,17 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen>
             Text('Status: ${label(media!['status'] as String)}'),
             Text(
               '${media!['width']} × ${media!['height']} · ${media!['bytes']} bytes',
+            ),
+            Text('Original: ${media!['mime_type']} · ${media!['bytes']} bytes'),
+            Text(
+              'Display: ${media!['display_mime_type'] ?? 'image/webp'} · ${media!['file_size'] ?? 'legacy size unavailable'} bytes',
+            ),
+            Text('Alternative text: ${media!['alt'] ?? 'Not set'}'),
+            OutlinedButton(
+              onPressed: savingAlt || media!['status'] == 'deleting'
+                  ? null
+                  : editAlt,
+              child: Text(savingAlt ? 'Saving…' : 'Edit alternative text'),
             ),
             Text('Used ${media!['usage_count']} times'),
             if (media!['failure_message'] != null)

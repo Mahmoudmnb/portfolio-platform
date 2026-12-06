@@ -10,6 +10,7 @@ import '../features/editor.dart';
 import '../features/media.dart';
 import '../features/reports.dart';
 import '../features/account.dart';
+import '../features/pages.dart';
 import 'theme.dart';
 
 import 'package:flutter_svg/flutter_svg.dart';
@@ -134,6 +135,14 @@ class _DashboardAppState extends State<_SessionRouter> {
           path: '/site-settings',
           builder: (_, _) => const EditorScreen('site-settings'),
         ),
+        GoRoute(
+          path: '/website-pages',
+          builder: (_, _) => const WebsitePagesScreen(),
+        ),
+        GoRoute(
+          path: '/website-pages/:pageKey',
+          builder: (_, s) => PageEditorScreen(s.pathParameters['pageKey']!),
+        ),
         GoRoute(path: '/analytics', builder: (_, _) => const AnalyticsScreen()),
         GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
       ],
@@ -182,6 +191,7 @@ class MoreScreen extends StatelessWidget {
             'media': 'Media library',
             'taxonomies': 'Categories & technologies',
             'analytics': 'Analytics',
+            'website-pages': 'Website pages',
             'site-settings': 'Site settings',
             'audit-events': 'Activity log',
             'account': 'Account & security',

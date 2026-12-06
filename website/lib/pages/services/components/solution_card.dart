@@ -15,18 +15,16 @@ class SolutionCard extends StatelessComponent {
     required this.title,
     required this.description,
     required this.footerText,
-     this.customClasses,
-     this.iconBgClass,
+    this.customClasses,
+    this.iconBgClass,
   });
 
   @override
   Component build(BuildContext context) {
-    final defaultCardClasses = 
+    final defaultCardClasses =
         'p-6 rounded-2xl bg-surface-container flex flex-col justify-between shadow-sm hover:bg-surface-container-high transition-colors';
-    
-    final cardClasses = customClasses != null 
-        ? '$defaultCardClasses $customClasses' 
-        : defaultCardClasses;
+
+    final cardClasses = customClasses != null ? '$defaultCardClasses $customClasses' : defaultCardClasses;
 
     final defaultIconBg = 'w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center mb-4';
     final iconBgClasses = iconBgClass != null

@@ -3,6 +3,8 @@ import 'package:jaspr/jaspr.dart';
 
 import '../../core/components/app_footer.dart';
 import '../../core/components/app_header.dart';
+import '../../core/components/backend_page_body.dart';
+import '../../core/components/page_metadata.dart';
 import 'views/contact_form_view.dart';
 import 'views/what_next_view.dart';
 
@@ -12,14 +14,10 @@ class ContactPage extends StatelessComponent {
   Component build(BuildContext context) {
     return .fragment([
       Document.html(attributes: const {'class': 'dark'}),
-      Document.head(
-        title: 'Contact | Brothers-Tech',
-        meta: {
-          'description': 'Tell Brothers-Tech about your software idea, product improvement, or business challenge.',
-        },
-        children: [
-          link(href: "favicon.svg", rel: "icon", type: "image/svg+xml"),
-        ],
+      const PageMetadata(
+        pageKey: 'contact',
+        fallbackTitle: 'Contact | Brothers-Tech',
+        fallbackDescription: 'Tell Brothers-Tech about your software idea, product improvement, or business challenge.',
       ),
       Document.body(attributes: {'class': "bg-background font-body-md text-on-surface antialiased min-h-screen"}),
       Component.fragment([
@@ -96,8 +94,7 @@ class ContactPage extends StatelessComponent {
                         ),
                       ],
                     ),
-                    ContactFormView(),
-                    WhatNextView(),
+                    BackendPageBody(pageKey: 'contact', fallback: [ContactFormView(), WhatNextView()]),
                   ],
                 ),
               ],

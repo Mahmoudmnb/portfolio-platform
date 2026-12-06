@@ -16,13 +16,15 @@ class StoreButton extends StatelessComponent {
   });
 
   @override
-  Component build(BuildContext context)  {
+  Component build(BuildContext context) {
     final isAndroid = type == StoreType.android;
     final baseClasses = isAndroid
         ? 'inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary-container font-body-md text-body-sm font-semibold hover:bg-primary transition-all shadow-[0_0_20px_rgba(77,142,255,0.3)] group/store-android'
         : 'inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container-high text-on-surface font-body-md text-body-sm font-semibold border border-outline-variant/40 hover:border-secondary/60 hover:text-secondary transition-all group/store-ios';
 
-    final hoverGroupClass = isAndroid ? 'group-hover/store-android:translate-x-1' : 'group-hover/store-ios:translate-x-1';
+    final hoverGroupClass = isAndroid
+        ? 'group-hover/store-android:translate-x-1'
+        : 'group-hover/store-ios:translate-x-1';
 
     return a(
       classes: baseClasses,

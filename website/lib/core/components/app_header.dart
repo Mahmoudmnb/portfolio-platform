@@ -1,11 +1,33 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
 
-class AppHeader extends StatelessComponent {
+import '../api/public_api.dart';
+
+class AppHeader extends AsyncStatelessComponent {
   final List<({String name, String url, bool isSelected})> tabs;
   const AppHeader({required this.tabs});
   @override
-  Component build(BuildContext context) {
+  Future<Component> build(BuildContext context) async {
+    var siteTitle = 'Brothers-Tech';
+    var effectiveTabs = tabs;
+    try {
+      final settings = await PublicApi().siteSettings();
+      siteTitle = settings.siteTitle;
+      if (settings.navigation.isNotEmpty) {
+        effectiveTabs = settings.navigation
+            .where((item) => item.url.startsWith('/'))
+            .map(
+              (item) => (
+                name: item.label,
+                url: item.url,
+                isSelected: tabs.any((tab) => tab.isSelected && tab.url == item.url),
+              ),
+            )
+            .toList();
+      }
+    } catch (_) {
+      // The supplied tabs and title are the deliberate static fallback.
+    }
     return header(
       classes:
           "fixed top-0 left-0 right-0 w-full z-50 bg-surface/80 backdrop-blur-xl border-b border-[rgba(255,255,255,0.08)] transition-all duration-300",
@@ -24,7 +46,7 @@ class AppHeader extends StatelessComponent {
                   classes:
                       "font-headline-sm text-headline-sm text-on-surface tracking-tight font-semibold group-hover:text-primary transition-colors",
                   [
-                    .text("Brothers-Tech"),
+                    .text(siteTitle),
                   ],
                 ),
                 span(classes: "h-2 w-2 rounded-full bg-secondary shadow-[0_0_8px_#4cd7f6]", []),
@@ -38,21 +60,22 @@ class AppHeader extends StatelessComponent {
                 "data-active-classes": "bg-surface-container-high text-primary font-medium rounded-lg",
               },
               List.generate(
-                tabs.length,
+                effectiveTabs.length,
                 (index) => a(
                   classes:
                       "px-4 py-2 text-on-surface-variant font-body-md text-body-md hover:text-on-surface hover:bg-surface-container-high transition-colors rounded-lg",
-                  href: tabs[index].url,
+                  href: effectiveTabs[index].url,
                   attributes: {
                     "data-path": "services",
-                    if (tabs[index].isSelected) "aria-current": "page",
+                    if (effectiveTabs[index].isSelected) "aria-current": "page",
                   },
                   [
-                    .text(tabs[index].name),
+                    .text(effectiveTabs[index].name),
                   ],
                 ),
               ),
-               // [
+
+              // [
               //   a(
               //     classes: "px-4 py-2 transition-colors bg-surface-container-high text-primary font-medium rounded-lg",
               //     href: "/",
@@ -109,7 +132,6 @@ class AppHeader extends StatelessComponent {
               //     ],
               //   ),
               // ],
-            
             ),
             div(
               classes: "flex items-center gap-4",
