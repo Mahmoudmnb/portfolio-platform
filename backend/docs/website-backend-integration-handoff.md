@@ -1,8 +1,12 @@
 # Website-to-backend completion handoff
 
 **Prepared:** 2026-12-06  
+**Backend follow-up:** 2026-12-09
+
 **Website:** Brothers-Tech  
 **Purpose:** make every public website area manageable through the backend without losing the current static content or design.
+
+For the frontend developer, start with the [frontend developer handoff](frontend-developer-handoff.md). It collects website/dashboard tasks, current API rules and release acceptance checks. This document retains the detailed content-migration and operator procedures.
 
 ## Required outcome
 
@@ -12,7 +16,7 @@ Do not remove the static fallbacks until all five pages have been checked with p
 
 ## Current status
 
-The following was observed during the integration review:
+The following was reported during the 2026-12-06 integration review. These are historical hosting observations, not a fresh production probe:
 
 - `GET /api/v1/ready` returned `200` with `ready: true`.
 - `GET /api/v1/site-settings` returned `404`.
@@ -21,6 +25,20 @@ The following was observed during the integration review:
 - Protected admin routes returned `401` without a token, which is correct.
 
 The readiness endpoint only confirms that the application can serve requests. It does not prove that the settings singleton exists or that the queue worker is processing images.
+
+## Backend follow-up and read-only diagnosis
+
+Run the new diagnostic command from `backend/` with the same verified PHP binary and application environment used by cron:
+
+```sh
+/VERIFIED/PHP85 artisan app:check-website-integration --no-interaction
+```
+
+It prints the CLI PHP version and checks GD JPEG/PNG/WebP support, CLI job timeouts, database queue configuration, reservation timing, local storage permissions, the settings singleton, the seeded contact email, stale queued work, and stalled/failed media. Exit `0` means all executed checks passed; exit `1` means at least one check failed or could not be completed. Query exceptions produce only a generic failed check, without SQL, credentials, queue payloads or inquiry content. A failed singleton check can also mean the database/schema is inaccessible; confirm connectivity and migrations before seeding.
+
+The command does not create settings, write files, dispatch/consume/retry jobs, or publish pages. It reads configured databases and filesystem metadata. Remote S3 media is explicitly skipped and requires a separate controlled upload. Local permission checks apply only to the invoking CLI user; verify the web user separately. A pass cannot prove cron execution, correct database selection, public media URLs, complete copy, or website rendering. The contact-email check detects the seeded `@example.test` value only; manually review all settings for placeholders.
+
+Local verification now covers missing-settings recovery and repeated safe seeding without overwriting edited settings; an actual database worker processing a PNG into both WebP variants; and exhausted processing retries changing media to `failed`. Tests also verify that diagnosis leaves missing settings, media and queued jobs unchanged. See [progress evidence](../../docs/backend-progress.md) for engine versions, full check results and dependency-audit findings. No hosted database or production queue was changed.
 
 ## Existing integration that should be kept
 
@@ -160,6 +178,8 @@ On shared hosting, the database queue is processed by a finite cron worker. A wa
 
 ### Backend/operator checks
 
+Start with `app:check-website-integration`; it identifies prerequisites to investigate but does not repair production automatically.
+
 1. Verify the production environment uses `QUEUE_CONNECTION=database`.
 2. Verify the selected CLI PHP version and extensions with `php -v`, `php -m`, and `php --ri gd`. GD must support JPEG, PNG, and WebP.
 3. Verify `storage/` and the configured public media disk are writable by the web and CLI users.
@@ -171,7 +191,7 @@ On shared hosting, the database queue is processed by a finite cron worker. A wa
 
 5. Check cron output, the `jobs` table, and failed jobs. Run `php artisan queue:failed` with the verified production CLI PHP binary.
 6. After correcting the cause, upload one controlled JPEG/PNG/WebP and confirm it changes from `processing` to `ready` and has both display and thumbnail URLs.
-7. Retry failed work only after the root cause is fixed. Do not blindly retry or delete all production jobs.
+7. Let transient `processing` jobs use their bounded automatic retries after fixing the cause. Once a media item is terminally `failed`, upload the original image again: terminal failure removes its private input, and retrying the old queue payload does not reset the media state. Do not blindly retry or delete all production jobs. Inspect failed-job details privately; their output can contain internal diagnostics.
 
 See [Hostinger deployment: scheduler and finite queue processing](../../docs/hostinger-deployment.md#scheduler-and-finite-queue-processing) and [the queue wrapper](../scripts/cron-queue.sh).
 
@@ -200,6 +220,8 @@ The settings resource is a singleton with database ID `1`. The public and admin 
 7. Verify the header, footer, metadata, favicon, navigation, and social links on the website.
 
 The source is [DatabaseSeeder.php](../database/seeders/DatabaseSeeder.php). Do not add a second settings row or weaken the singleton constraint.
+
+Local regression tests confirm the missing row returns `404` on both endpoints, seeding restores `200`, and a later seeder run preserves all edited settings and creates no additional owner. GET requests continue to be read-only; production recovery remains an operator step.
 
 ## Client-side gaps required for the whole website to be editable
 
@@ -232,6 +254,8 @@ Until these client gaps are corrected, the backend can store the full data but p
 10. Keep the static fallbacks for API failure resilience unless their removal is separately approved.
 
 ## Acceptance checklist
+
+These are production/editor/website acceptance checks. Local backend test results above do not check these boxes on behalf of the hosting or client owner.
 
 - [ ] Public and admin Site Settings return `200` and contain no placeholder values.
 - [ ] A new image becomes `ready` within the verified cron interval.
