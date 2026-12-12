@@ -4,6 +4,18 @@
 
 # Dashboard progress
 
+## Page-save SEO correction — 2026-12-12
+
+The user authorized a targeted dashboard fix after the backend/server diagnostic passed. The page editor previously reused the response SEO map as editable state, including read-only `og_image`; saving could send that field to strict backend validation and receive 422. It now copies the SEO map and removes `og_image` before building the editor. Writable SEO values retain omitted/null/empty/boolean distinctions; the separate `og_image_media_id`, ordered featured IDs and complete content remain in the save payload. No OG-image preview existed to migrate, and the response map is preserved unchanged.
+
+Added two widget regression cases for a loaded page with a resolved OG image and with `og_image: null`. They verify the read-only field is absent from editing/saving, a writable edit survives, all other page data and references are preserved, and saving refetches the page and reports success. The injected API rejects a payload containing `seo.og_image`. Both cases failed before the source fix and passed afterward.
+
+Observed checks: `flutter analyze --no-pub --fatal-infos` passed; `flutter test --no-pub --reporter expanded` passed all **40 tests**; the unchanged shared client passed locked dependency resolution, `dart analyze --fatal-infos`, and all **32 tests**. Flutter reports **3.47.7**, Dart **3.13.5**. The installed Flutter SDK requires dependency versions different from the checked-in dashboard lockfile: its initial automatic resolution changed intl 0.20.2 → 0.20.3, matcher 0.12.19 → 0.12.20, meta 1.18.0 → 1.19.0, test 1.31.0 → 1.31.1, test_api 0.7.11 → 0.7.12, test_core 0.6.17 → 0.6.18, and vector_math 2.2.0 → 2.4.4. Restored the dashboard lockfile exactly and retained only the ignored generated local package configuration plus a temporary resolved lockfile under `/tmp/portfolio-dashboard-sdk-*`. Dashboard checks use `--no-pub` with that SDK-compatible local resolution; these results do not establish compatibility with the original locked dashboard dependency set. No dependency or manifest changes are delivered.
+
+Formatting of the two changed Dart files and `git diff --check` passed. The production-connected ARM64 debug build was attempted with `flutter build apk --debug --no-pub --target-platform android-arm64 --dart-define=API_BASE_URL=https://api.mahmoudbannan.com/api/v1`. It failed after a dependency download and Flutter's automatic retry: Gradle could not fetch `com.android.tools.external.com-intellij:kotlin-compiler:32.5.2` from `dl.google.com` because of temporary name-resolution failure. A subsequent DNS lookup succeeded, but an independent HEAD request to the same official artifact timed out twice. No updated APK was produced; existing ignored APKs predate this fix and must not be presented as its build. Packaging remains blocked by dependency-server connectivity.
+
+No production API call, content write, backend validation change, website edit or shared-client source change was made for this fix. Rebuilding, installation and a page save/refetch against the deployed API remain operator acceptance steps; Figma/device interaction was not exercised for this payload-only change.
+
 Implementation and newly observed verification: 2026-10-21 (Asia/Damascus).
 
 | Phase | Implementation | Observed evidence / remaining gate |

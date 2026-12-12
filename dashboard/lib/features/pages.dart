@@ -141,7 +141,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
       value = {
         'status': page.status,
         'content': page.content,
-        'seo': page.seo,
+        'seo': Map<String, dynamic>.from(page.seo)..remove('og_image'),
         'og_image_media_id': page.og_image_media_id,
         'featured_entry_ids': page.featured_entry_ids,
       };
