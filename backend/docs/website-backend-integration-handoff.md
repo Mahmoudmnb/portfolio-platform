@@ -186,8 +186,10 @@ Start with `app:check-website-integration`; it identifies prerequisites to inves
 4. Verify Hostinger cron runs the supplied wrapper every minute using the account's real paths:
 
    ```sh
-   PORTFOLIO_PHP=/VERIFIED/PHP85 /bin/sh /home/ACCOUNT/apps/portfolio/backend/scripts/cron-queue.sh
+   /usr/bin/env PORTFOLIO_PHP=/VERIFIED/PHP85 /bin/sh /home/ACCOUNT/apps/portfolio/backend/scripts/cron-queue.sh
    ```
+
+   Use `env` so hPanel's outer `timeout` receives an executable rather than a shell variable assignment. Keep the five every-minute schedule fields separate from the command.
 
 5. Check cron output, the `jobs` table, and failed jobs. Run `php artisan queue:failed` with the verified production CLI PHP binary.
 6. After correcting the cause, upload one controlled JPEG/PNG/WebP and confirm it changes from `processing` to `ready` and has both display and thumbnail URLs.
