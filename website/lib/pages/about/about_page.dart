@@ -4,6 +4,7 @@ import 'package:jaspr/jaspr.dart';
 import '../../core/components/app_footer.dart';
 import '../../core/components/app_header.dart';
 import '../../core/components/get_in_touch_view.dart';
+import '../../core/models/site_settings.dart';
 import 'views/core_principles_view.dart';
 import 'views/intro_about_us_view.dart';
 import 'views/our_journey_view.dart';
@@ -12,18 +13,21 @@ import 'views/specialization_bar_view.dart';
 import 'views/team_members_view.dart';
 
 class AboutPage extends StatelessComponent {
-  const AboutPage();
+  final SiteSettings? settings;
+  const AboutPage({this.settings});
   @override
   Component build(BuildContext context) {
     return .fragment([
       Document.html(attributes: const {'class': 'dark'}),
       Document.head(
-        title: 'About | Brothers-Tech',
+        title: settings?.defaultSeoTitle ?? 'About | Brothers-Tech',
         meta: {
-          'description': 'Meet the Brothers-Tech team and learn how we build practical, reliable digital products.',
+          'description':
+              settings?.defaultSeoDescription ??
+              'Meet the Brothers-Tech team and learn how we build practical, reliable digital products.',
         },
         children: [
-          link(href: "favicon.svg", rel: "icon", type: "image/svg+xml"),
+          link(href: settings?.favicon?.url ?? 'favicon.svg', rel: 'icon'),
         ],
       ),
       Document.body(
@@ -31,6 +35,8 @@ class AboutPage extends StatelessComponent {
       ),
       Component.fragment([
         AppHeader(
+          settings: settings,
+          currentPath: '/about',
           tabs: [
             (name: "Home", url: "/", isSelected: false),
             (name: "Services", url: "/services", isSelected: false),
@@ -76,7 +82,7 @@ class AboutPage extends StatelessComponent {
             ),
           ],
         ),
-        AppFooter(),
+        AppFooter(settings: settings),
       ]),
     ]);
   }

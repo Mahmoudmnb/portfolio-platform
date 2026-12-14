@@ -4,30 +4,36 @@ import 'package:jaspr/jaspr.dart';
 import '../../core/components/app_footer.dart';
 import '../../core/components/app_header.dart';
 import '../../core/components/get_in_touch_view.dart';
+import '../../core/models/site_settings.dart';
 import 'views/how_we_build_view.dart';
 import 'views/our_services_view.dart';
 import 'views/features_view.dart';
 import 'views/solutions_view.dart';
 
 class ServicesPage extends StatelessComponent {
-  const ServicesPage();
+  final SiteSettings? settings;
+  const ServicesPage({this.settings});
   @override
   Component build(BuildContext context) {
     return .fragment([
       Document.html(attributes: const {'class': 'dark'}),
       Document.head(
-        title: 'Services | Brothers-Tech',
+        title: settings?.defaultSeoTitle ?? 'Services | Brothers-Tech',
         meta: {
-          'description': 'Explore Brothers-Tech mobile, web, desktop, cloud, and AI software development services.',
+          'description':
+              settings?.defaultSeoDescription ??
+              'Explore Brothers-Tech mobile, web, desktop, cloud, and AI software development services.',
         },
         children: [
-          link(href: "favicon.svg", rel: "icon", type: "image/svg+xml"),
+          link(href: settings?.favicon?.url ?? 'favicon.svg', rel: 'icon'),
         ],
       ),
       Document.body(attributes: {'class': "bg-surface font-body-md text-on-surface antialiased"}),
 
       Component.fragment([
         AppHeader(
+          settings: settings,
+          currentPath: '/services',
           tabs: [
             (name: "Home", url: "/", isSelected: false),
             (name: "Services", url: "/services", isSelected: true),
@@ -51,7 +57,7 @@ class ServicesPage extends StatelessComponent {
             ),
           ],
         ),
-        AppFooter(),
+        AppFooter(settings: settings),
       ]),
     ]);
   }

@@ -4,24 +4,28 @@ import 'package:jaspr/jaspr.dart';
 import '../../core/components/app_footer.dart';
 import '../../core/components/app_header.dart';
 import '../../core/components/get_in_touch_view.dart';
+import '../../core/models/site_settings.dart';
 import 'components/primary_project_card.dart';
 import 'views/delivery_view.dart';
 import 'views/intro_projects_view.dart';
 import 'views/projects_view.dart';
 
 class ProjectsPage extends StatelessComponent {
-  const ProjectsPage();
+  final SiteSettings? settings;
+  const ProjectsPage({this.settings});
   @override
   Component build(BuildContext context) {
     return .fragment([
       Document.html(attributes: const {'class': 'dark'}),
       Document.head(
-        title: 'Projects | Brothers-Tech',
+        title: settings?.defaultSeoTitle ?? 'Projects | Brothers-Tech',
         meta: {
-          'description': 'Explore mobile, web, and desktop products designed and deployed by Brothers-Tech.',
+          'description':
+              settings?.defaultSeoDescription ??
+              'Explore mobile, web, and desktop products designed and deployed by Brothers-Tech.',
         },
         children: [
-          link(href: "favicon.svg", rel: "icon", type: "image/svg+xml"),
+          link(href: settings?.favicon?.url ?? 'favicon.svg', rel: 'icon'),
         ],
       ),
       Document.body(
@@ -29,6 +33,8 @@ class ProjectsPage extends StatelessComponent {
       ),
       Component.fragment([
         AppHeader(
+          settings: settings,
+          currentPath: '/projects',
           tabs: [
             (name: "Home", url: "/", isSelected: false),
             (name: "Services", url: "/services", isSelected: false),
@@ -52,7 +58,7 @@ class ProjectsPage extends StatelessComponent {
             ),
           ],
         ),
-        AppFooter(),
+        AppFooter(settings: settings),
       ]),
     ]);
   }

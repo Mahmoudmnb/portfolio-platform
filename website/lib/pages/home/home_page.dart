@@ -6,6 +6,7 @@ import '../../core/components/app_header.dart';
 import 'components/feature_matric_card.dart';
 import 'views/feature_metrics_bar.dart';
 import '../../core/components/get_in_touch_view.dart';
+import '../../core/models/site_settings.dart';
 import 'views/how_we_work_view.dart';
 import 'views/intro_view.dart';
 import 'views/selected_work_view.dart';
@@ -13,19 +14,21 @@ import 'views/services_view.dart';
 import 'views/why_us_view.dart';
 
 class HomePage extends StatelessComponent {
-  const HomePage();
+  final SiteSettings? settings;
+  const HomePage({this.settings});
   @override
   Component build(BuildContext context) {
     return .fragment([
       Document.html(attributes: const {'class': 'dark'}),
       Document.head(
-        title: 'Brothers-Tech | Software That Moves Businesses Forward',
+        title: settings?.defaultSeoTitle ?? 'Brothers-Tech | Software That Moves Businesses Forward',
         meta: {
           'description':
+              settings?.defaultSeoDescription ??
               'Brothers-Tech designs and develops reliable mobile, web, and desktop software for real business needs.',
         },
         children: [
-          link(href: "favicon.svg", rel: "icon", type: "image/svg+xml"),
+          link(href: settings?.favicon?.url ?? 'favicon.svg', rel: 'icon'),
         ],
       ),
       Document.body(
@@ -33,6 +36,8 @@ class HomePage extends StatelessComponent {
       ),
       .fragment([
         AppHeader(
+          settings: settings,
+          currentPath: '/',
           tabs: [
             (name: "Home", url: "/", isSelected: true),
             (name: "Services", url: "/services", isSelected: false),
@@ -58,7 +63,7 @@ class HomePage extends StatelessComponent {
             ),
           ],
         ),
-        AppFooter(),
+        AppFooter(settings: settings),
       ]),
     ]);
   }

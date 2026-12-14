@@ -3,27 +3,33 @@ import 'package:jaspr/jaspr.dart';
 
 import '../../core/components/app_footer.dart';
 import '../../core/components/app_header.dart';
+import '../../core/models/site_settings.dart';
 import 'views/contact_form_view.dart';
 import 'views/what_next_view.dart';
 
 class ContactPage extends StatelessComponent {
-  const ContactPage();
+  final SiteSettings? settings;
+  const ContactPage({this.settings});
   @override
   Component build(BuildContext context) {
     return .fragment([
       Document.html(attributes: const {'class': 'dark'}),
       Document.head(
-        title: 'Contact | Brothers-Tech',
+        title: settings?.defaultSeoTitle ?? 'Contact | Brothers-Tech',
         meta: {
-          'description': 'Tell Brothers-Tech about your software idea, product improvement, or business challenge.',
+          'description':
+              settings?.defaultSeoDescription ??
+              'Tell Brothers-Tech about your software idea, product improvement, or business challenge.',
         },
         children: [
-          link(href: "favicon.svg", rel: "icon", type: "image/svg+xml"),
+          link(href: settings?.favicon?.url ?? 'favicon.svg', rel: 'icon'),
         ],
       ),
       Document.body(attributes: {'class': "bg-background font-body-md text-on-surface antialiased min-h-screen"}),
       Component.fragment([
         AppHeader(
+          settings: settings,
+          currentPath: '/contact',
           tabs: [
             (name: "Home", url: "/", isSelected: false),
             (name: "Services", url: "/services", isSelected: false),
@@ -104,7 +110,7 @@ class ContactPage extends StatelessComponent {
             ),
           ],
         ),
-        AppFooter(),
+        AppFooter(settings: settings),
       ]),
     ]);
   }
