@@ -157,7 +157,7 @@ class _DashboardAppState extends State<_SessionRouter> {
 
   @override
   Widget build(BuildContext context) => MaterialApp.router(
-    title: 'Bannan Studio',
+    title: 'Brothers-Tech Studio',
     debugShowCheckedModeBanner: false,
     theme: brandTheme(),
     routerConfig: router,

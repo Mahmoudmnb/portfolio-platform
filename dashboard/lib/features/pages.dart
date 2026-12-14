@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -140,7 +142,7 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
       final page = await ref.read(apiProvider).page(widget.pageKey);
       value = {
         'status': page.status,
-        'content': page.content,
+        'content': jsonDecode(jsonEncode(page.content)),
         'seo': Map<String, dynamic>.from(page.seo)..remove('og_image'),
         'og_image_media_id': page.og_image_media_id,
         'featured_entry_ids': page.featured_entry_ids,
@@ -248,6 +250,26 @@ class _PageEditorScreenState extends ConsumerState<PageEditorScreen> {
                             },
                     ),
                     const SizedBox(height: 24),
+                    if ([
+                      'home',
+                      'about',
+                      'services',
+                      'projects',
+                      'contact',
+                    ].contains(widget.pageKey))
+                      _PageFieldControls(
+                        pageKey: widget.pageKey,
+                        content: value!['content'] as Map<String, dynamic>,
+                        onChanged: changed,
+                      ),
+                    if ([
+                      'home',
+                      'about',
+                      'services',
+                      'projects',
+                      'contact',
+                    ].contains(widget.pageKey))
+                      const SizedBox(height: 16),
                     _MapFields(
                       title: 'Page content',
                       value: value!['content'] as Map<String, dynamic>,
@@ -351,12 +373,17 @@ class _MapFields extends StatelessWidget {
         else
           TextFormField(
             initialValue: entry.value?.toString() ?? '',
+            keyboardType: entry.value is int
+                ? const TextInputType.numberWithOptions(signed: true)
+                : TextInputType.text,
             maxLines: ['description', 'meta_description'].contains(entry.key)
                 ? 4
                 : 1,
             decoration: InputDecoration(labelText: label(entry.key)),
             onChanged: (v) {
-              value[entry.key] = v.trim().isEmpty && entry.value == null
+              value[entry.key] = entry.value is int
+                  ? int.tryParse(v)
+                  : v.trim().isEmpty && entry.value == null
                   ? null
                   : v;
               onChanged();
@@ -417,10 +444,21 @@ class _ListField extends StatelessWidget {
         ),
       OutlinedButton.icon(
         onPressed: () {
-          values.add(<String, dynamic>{
-            'title': '',
-            'sort_order': values.length,
-          });
+          values.add(
+            name == 'subject_options'
+                ? ''
+                : <String, dynamic>{
+                    'title': '',
+                    'description': '',
+                    'icon_key': '',
+                    'label': '',
+                    'value': '',
+                    'period': '',
+                    'url': '',
+                    'sort_order': values.length,
+                    'is_visible': true,
+                  },
+          );
           onChanged();
         },
         icon: const Icon(Icons.add),
@@ -428,4 +466,159 @@ class _ListField extends StatelessWidget {
       ),
     ],
   );
+}
+
+class _PageFieldControls extends StatelessWidget {
+  final String pageKey;
+  final Map<String, dynamic> content;
+  final VoidCallback onChanged;
+  const _PageFieldControls({
+    required this.pageKey,
+    required this.content,
+    required this.onChanged,
+  });
+
+  void add(String key, dynamic value) {
+    content[key] = value;
+    onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final leadKey = pageKey == 'home' ? 'hero' : 'intro';
+    final leadLabel = label(leadKey);
+    final listSections = switch (pageKey) {
+      'home' => const [
+        'highlights',
+        'metrics',
+        'service_cards',
+        'value_propositions',
+        'process_steps',
+      ],
+      'about' => const [
+        'highlights',
+        'principles',
+        'journey_phases',
+        'philosophy_items',
+        'specializations',
+      ],
+      'services' => const [
+        'highlights',
+        'capabilities',
+        'solutions',
+        'delivery_steps',
+      ],
+      'projects' => const ['highlights', 'delivery_steps'],
+      'contact' => const <String>[],
+      _ => const <String>[],
+    };
+    final headingSections = [
+      ...listSections,
+      'featured_projects',
+      'team_members',
+      'services',
+    ];
+    final lead = content[leadKey] is Map<String, dynamic>
+        ? content[leadKey] as Map<String, dynamic>
+        : <String, dynamic>{};
+    final headings = content['section_headings'] is Map<String, dynamic>
+        ? content['section_headings'] as Map<String, dynamic>
+        : <String, dynamic>{};
+    final actions = <Widget>[
+      for (final field in ['eyebrow', 'highlighted_text'])
+        if (!lead.containsKey(field))
+          ActionChip(
+            key: ValueKey('$pageKey-add-$leadKey-$field'),
+            label: Text('Add $leadLabel ${label(field)}'),
+            onPressed: () {
+              lead[field] = '';
+              content[leadKey] = lead;
+              onChanged();
+            },
+          ),
+      for (final field in ['primary_cta', 'secondary_cta'])
+        if (lead[field] is! Map)
+          ActionChip(
+            key: ValueKey('$pageKey-add-$leadKey-$field'),
+            label: Text('Add $leadLabel ${label(field)}'),
+            onPressed: () {
+              lead[field] = <String, dynamic>{'label': '', 'url': ''};
+              content[leadKey] = lead;
+              onChanged();
+            },
+          ),
+      for (final section in listSections)
+        if (content[section] is! List)
+          ActionChip(
+            key: ValueKey('$pageKey-add-$section'),
+            label: Text('Add ${label(section)}'),
+            onPressed: () => add(section, <Map<String, dynamic>>[]),
+          ),
+      if (pageKey == 'contact' && content['form'] is! Map)
+        ActionChip(
+          key: const ValueKey('contact-add-form'),
+          label: const Text('Add Form'),
+          onPressed: () => add('form', <String, dynamic>{
+            'name_label': '',
+            'email_label': '',
+            'subject_label': '',
+            'message_label': '',
+            'submit_label': '',
+            'sending_label': '',
+            'success_message': '',
+            'error_message': '',
+            'confidentiality_note': '',
+            'subject_options': <String>[],
+          }),
+        ),
+      if (content['cta'] is! Map)
+        ActionChip(
+          key: ValueKey('$pageKey-add-cta'),
+          label: const Text('Add CTA'),
+          onPressed: () => add('cta', <String, dynamic>{
+            'eyebrow': '',
+            'title': '',
+            'description': '',
+            'button_label': '',
+            'button_url': '',
+          }),
+        ),
+      for (final section in headingSections)
+        if (headings[section] is! Map)
+          ActionChip(
+            key: ValueKey('$pageKey-add-heading-$section'),
+            label: Text('Add ${label(section)} heading'),
+            onPressed: () {
+              headings[section] = <String, dynamic>{
+                'eyebrow': '',
+                'title': '',
+                'description': '',
+              };
+              content['section_headings'] = headings;
+              onChanged();
+            },
+          ),
+    ];
+    if (actions.isEmpty) return const SizedBox.shrink();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Add missing ${label(pageKey)} fields',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Add only the sections used by the website, then complete their required titles before saving.',
+            ),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: actions),
+          ],
+        ),
+      ),
+    );
+  }
 }
