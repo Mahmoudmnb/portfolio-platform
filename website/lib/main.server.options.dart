@@ -28,6 +28,23 @@ ServerOptions get defaultServerOptions => ServerOptions(
   clientId: 'main.client.dart.js',
   clients: {
     _contact_form_view.ContactFormView:
-        ClientTarget<_contact_form_view.ContactFormView>('contact_form_view'),
+        ClientTarget<_contact_form_view.ContactFormView>(
+          'contact_form_view',
+          params: __contact_form_viewContactFormView,
+        ),
   },
 );
+
+Map<String, Object?> __contact_form_viewContactFormView(
+  _contact_form_view.ContactFormView c,
+) => {
+  'nameLabel': c.nameLabel,
+  'emailLabel': c.emailLabel,
+  'subjectLabel': c.subjectLabel,
+  'messageLabel': c.messageLabel,
+  'submitLabel': c.submitLabel,
+  'sendingLabel': c.sendingLabel,
+  'successMessage': c.successMessage,
+  'errorMessage': c.errorMessage,
+  'confidentialityNote': c.confidentialityNote,
+};
