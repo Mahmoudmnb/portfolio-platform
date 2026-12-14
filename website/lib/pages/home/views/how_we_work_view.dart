@@ -1,11 +1,18 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
+import '../../../core/models/home_page_data.dart';
 import '../components/process_card.dart';
 
 class HowWeWorkView extends StatelessComponent {
+  final List<HomeCard>? cards;
+  final HomeHeading? heading;
+
+  const HowWeWorkView({this.cards, this.heading});
+
   @override
   Component build(BuildContext context) {
+    final items = _visibleOrFallback(cards, _fallbackCards);
     return section(
       classes: "w-full bg-surface-container-low py-20 lg:py-28 relative border-y border-outline-variant/20",
       [
@@ -22,7 +29,7 @@ class HowWeWorkView extends StatelessComponent {
                     span(classes: "h-1.5 w-1.5 rounded-full bg-secondary", []),
                     span(
                       [
-                        .text("HOW WE WORK"),
+                        .text(heading?.eyebrow ?? 'HOW WE WORK'),
                       ],
                     ),
                   ],
@@ -31,14 +38,14 @@ class HowWeWorkView extends StatelessComponent {
                   classes:
                       "font-headline-lg text-headline-lg lg:text-[44px] lg:leading-[52px] text-on-surface font-semibold tracking-tight",
                   [
-                    .text(" From Idea to Launch. "),
+                    .text(' ${heading?.title ?? 'From Idea to Launch.'} '),
                   ],
                 ),
                 p(
                   classes: "font-body-lg text-body-lg text-on-surface-variant",
                   [
                     .text(
-                      " A disciplined five-stage development pipeline designed to eliminate rework, ensure transparent execution, and protect delivery milestones. ",
+                      ' ${heading?.description ?? 'A disciplined five-stage development pipeline designed to eliminate rework, ensure transparent execution, and protect delivery milestones.'} ',
                     ),
                   ],
                 ),
@@ -52,46 +59,14 @@ class HowWeWorkView extends StatelessComponent {
                       "hidden md:block absolute top-10 left-12 right-12 h-0.5 bg-gradient-to-r from-primary via-secondary to-primary-container z-0 opacity-40",
                   [],
                 ),
-                const ProcessCard(
-                  stepNumber: "01",
-                  category: "DISCOVER",
-                  title: "Define & Align",
-                  description:
-                      "Understand the business, users, technical requirements, edge cases, and core conversion goals.",
-                  colorTheme: .primary,
-                ),
-                const ProcessCard(
-                  stepNumber: "02",
-                  category: "DESIGN",
-                  title: "Plan & Prototype",
-                  description:
-                      "Wireframe user flows, design interactive UI systems, and validate high-fidelity prototypes.",
-                  colorTheme: .secondary,
-                ),
-                const ProcessCard(
-                  stepNumber: "03",
-                  category: "DEVELOP",
-                  title: "Engineered Code",
-                  description:
-                      "Transform approved specifications into reliable software with clean architectures and CI/CD.",
-                  colorTheme: .primary,
-                ),
-                const ProcessCard(
-                  stepNumber: "04",
-                  category: "TEST",
-                  title: "Rigorous QA",
-                  description:
-                      "Verify automated test suites, end-to-end integration, performance under load, and system stability.",
-                  colorTheme: .secondary,
-                ),
-                const ProcessCard(
-                  stepNumber: "05",
-                  category: "LAUNCH",
-                  title: "Deploy & Scale",
-                  description:
-                      "Zero-downtime production deployment, store approval submission, telemetry setup, and iteration.",
-                  colorTheme: .primary,
-                ),
+                for (var index = 0; index < items.length; index++)
+                  ProcessCard(
+                    stepNumber: (index + 1).toString().padLeft(2, '0'),
+                    category: items[index].label ?? 'STEP',
+                    title: items[index].title,
+                    description: items[index].description ?? '',
+                    colorTheme: index.isOdd ? .secondary : .primary,
+                  ),
               ],
             ),
           ],
@@ -99,4 +74,42 @@ class HowWeWorkView extends StatelessComponent {
       ],
     );
   }
+
+  List<HomeCard> _visibleOrFallback(List<HomeCard>? value, List<HomeCard> fallback) {
+    if (value == null || value.isEmpty) return fallback;
+    final visible = value.where((item) => item.isVisible).toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    return visible;
+  }
 }
+
+const _fallbackCards = [
+  HomeCard(
+    title: 'Define & Align',
+    label: 'DISCOVER',
+    description: 'Understand the business, users, technical requirements, edge cases, and core conversion goals.',
+  ),
+  HomeCard(
+    title: 'Plan & Prototype',
+    label: 'DESIGN',
+    description: 'Wireframe user flows, design interactive UI systems, and validate high-fidelity prototypes.',
+    sortOrder: 1,
+  ),
+  HomeCard(
+    title: 'Engineered Code',
+    label: 'DEVELOP',
+    description: 'Transform approved specifications into reliable software with clean architectures and CI/CD.',
+    sortOrder: 2,
+  ),
+  HomeCard(
+    title: 'Rigorous QA',
+    label: 'TEST',
+    description: 'Verify automated test suites, end-to-end integration, performance under load, and system stability.',
+    sortOrder: 3,
+  ),
+  HomeCard(
+    title: 'Deploy & Scale',
+    label: 'LAUNCH',
+    description: 'Zero-downtime production deployment, store approval submission, telemetry setup, and iteration.',
+    sortOrder: 4,
+  ),
+];

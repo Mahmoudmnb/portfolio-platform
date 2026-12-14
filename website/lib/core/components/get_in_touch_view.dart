@@ -1,7 +1,13 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
+import '../models/home_page_data.dart';
+
 class GetInTouchView extends StatelessComponent {
+  final HomeCta? cta;
+
+  const GetInTouchView({this.cta});
+
   @override
   Component build(BuildContext context) {
     return section(
@@ -35,7 +41,7 @@ class GetInTouchView extends StatelessComponent {
                         span(
                           classes: "font-label-mono text-label-mono uppercase tracking-wider font-semibold",
                           [
-                            .text("GET IN TOUCH"),
+                            .text(cta?.eyebrow ?? 'GET IN TOUCH'),
                           ],
                         ),
                       ],
@@ -44,14 +50,14 @@ class GetInTouchView extends StatelessComponent {
                       classes:
                           "font-headline-lg text-headline-lg lg:text-[44px] lg:leading-[52px] text-on-surface font-semibold tracking-tight",
                       [
-                        .text(" Have an Idea? Let’s Build It Together. "),
+                        .text(' ${cta?.title ?? 'Have an Idea? Let’s Build It Together.'} '),
                       ],
                     ),
                     p(
                       classes: "font-body-lg text-body-lg text-on-surface-variant leading-relaxed",
                       [
                         .text(
-                          " Whether you’re starting something new or improving an existing product, let’s turn your idea into reliable, production-ready software. ",
+                          ' ${cta?.description ?? 'Whether you’re starting something new or improving an existing product, let’s turn your idea into reliable, production-ready software.'} ',
                         ),
                       ],
                     ),
@@ -61,14 +67,14 @@ class GetInTouchView extends StatelessComponent {
                         a(
                           classes:
                               "inline-flex items-center justify-center h-12 px-8 rounded-lg bg-primary-container text-on-primary-container font-body-md text-body-md font-semibold hover:bg-primary transition-all duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_0_24px_rgba(77,142,255,0.4)] group",
-                          href: "/contact",
+                          href: cta?.buttonUrl ?? '/contact',
                           attributes: {
                             "data-path": "contact",
                           },
                           [
                             span(
                               [
-                                .text("Tell Us About Your Project"),
+                                .text(cta?.buttonLabel ?? 'Tell Us About Your Project'),
                               ],
                             ),
                             span(

@@ -1,9 +1,22 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
+import '../../../core/models/home_page_data.dart';
+import '../../../core/models/services_page_data.dart';
+
 class IntroProjectsView extends StatelessComponent {
+  final HomeHero? intro;
+  final List<HomeCard>? highlights;
+
+  const IntroProjectsView({this.intro, this.highlights});
+
   @override
   Component build(BuildContext context) {
+    final title = intro?.title ?? "Products We've Brought to Life.";
+    final highlighted = intro?.highlightedText ?? 'Brought to Life.';
+    final titleParts = _splitTitle(title, highlighted);
+    final eyebrow = _splitEyebrow(intro?.eyebrow);
+    final items = highlights == null || highlights!.isEmpty ? _fallbackHighlights : visibleCards(highlights);
     return section(
       classes: "relative w-full max-w-7xl mx-auto px-6 sm:px-8 pt-10 pb-16 overflow-hidden",
       [
@@ -31,7 +44,7 @@ class IntroProjectsView extends StatelessComponent {
                 span(
                   classes: "font-label-mono text-label-mono-xs uppercase tracking-widest text-secondary font-medium",
                   [
-                    .text("Selected Work"),
+                    .text(eyebrow.primary),
                   ],
                 ),
                 span(
@@ -43,7 +56,7 @@ class IntroProjectsView extends StatelessComponent {
                 span(
                   classes: "font-label-mono text-label-mono-xs text-on-surface-variant",
                   [
-                    .text("Production Case Studies"),
+                    .text(eyebrow.secondary),
                   ],
                 ),
               ],
@@ -51,21 +64,22 @@ class IntroProjectsView extends StatelessComponent {
             h1(
               classes: "font-display-hero text-display-hero text-on-surface tracking-tight",
               [
-                .text(" Products We've "),
+                .text(' ${titleParts.before}'),
                 span(
                   classes:
                       "text-transparent bg-clip-text bg-gradient-to-r from-primary via-secondary to-secondary-fixed",
                   [
-                    .text("Brought to Life."),
+                    .text(titleParts.highlighted),
                   ],
                 ),
+                .text(titleParts.after),
               ],
             ),
             p(
               classes: "font-body-lg text-body-lg text-on-surface-variant max-w-2xl leading-relaxed",
               [
                 .text(
-                  " From consumer mobile apps to high-throughput web dashboards and mission-critical desktop systems, explore the digital products engineered and deployed by Brothers-Tech. ",
+                  ' ${intro?.description ?? 'From consumer mobile apps to high-throughput web dashboards and mission-critical desktop systems, explore the digital products engineered and deployed by Brothers-Tech.'} ',
                 ),
               ],
             ),
@@ -73,89 +87,20 @@ class IntroProjectsView extends StatelessComponent {
               classes:
                   "flex flex-wrap items-center gap-x-6 gap-y-3 pt-2 font-label-mono text-label-mono text-on-surface-variant",
               [
-                div(
-                  classes: "flex items-center gap-2",
-                  [
+                for (var index = 0; index < items.length; index++) ...[
+                  if (index > 0) span(classes: "text-outline-variant hidden sm:inline", [.text("•")]),
+                  div(classes: "flex items-center gap-2", [
                     span(
-                      classes: "material-symbols-outlined text-secondary text-[18px]",
-                      [
-                        .text("verified"),
-                      ],
+                      classes:
+                          "material-symbols-outlined ${index == 0 ? 'text-secondary' : 'text-primary'} text-[18px]",
+                      [.text(_icon(items[index].iconKey))],
                     ),
                     span(
-                      classes: "text-on-surface font-medium",
-                      [
-                        .text("14+ Platforms Shipped"),
-                      ],
+                      classes: index == 0 ? "text-on-surface font-medium" : null,
+                      [.text(items[index].title)],
                     ),
-                  ],
-                ),
-                span(
-                  classes: "text-outline-variant hidden sm:inline",
-                  [
-                    .text("•"),
-                  ],
-                ),
-                div(
-                  classes: "flex items-center gap-2",
-                  [
-                    span(
-                      classes: "material-symbols-outlined text-primary text-[18px]",
-                      [
-                        .text("phone_iphone"),
-                      ],
-                    ),
-                    span(
-                      [
-                        .text("Android & iOS"),
-                      ],
-                    ),
-                  ],
-                ),
-                span(
-                  classes: "text-outline-variant hidden sm:inline",
-                  [
-                    .text("•"),
-                  ],
-                ),
-                div(
-                  classes: "flex items-center gap-2",
-                  [
-                    span(
-                      classes: "material-symbols-outlined text-primary text-[18px]",
-                      [
-                        .text("laptop_chromebook"),
-                      ],
-                    ),
-                    span(
-                      [
-                        .text("Modern Web"),
-                      ],
-                    ),
-                  ],
-                ),
-                span(
-                  classes: "text-outline-variant hidden sm:inline",
-                  [
-                    .text("•"),
-                  ],
-                ),
-                div(
-                  classes: "flex items-center gap-2",
-                  [
-                    span(
-                      classes: "material-symbols-outlined text-primary text-[18px]",
-                      [
-                        .text("desktop_windows"),
-                      ],
-                    ),
-                    span(
-                      [
-                        .text("Native Desktop"),
-                      ],
-                    ),
-                  ],
-                ),
+                  ]),
+                ],
               ],
             ),
           ],
@@ -163,4 +108,36 @@ class IntroProjectsView extends StatelessComponent {
       ],
     );
   }
+
+  ({String before, String highlighted, String after}) _splitTitle(String title, String highlighted) {
+    final index = title.indexOf(highlighted);
+    if (highlighted.isEmpty || index < 0) return (before: title, highlighted: '', after: '');
+    return (
+      before: title.substring(0, index),
+      highlighted: highlighted,
+      after: title.substring(index + highlighted.length),
+    );
+  }
+
+  ({String primary, String secondary}) _splitEyebrow(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return (primary: 'Selected Work', secondary: 'Production Case Studies');
+    }
+    final parts = value.split(RegExp(r'\s*[·|]\s*'));
+    return (
+      primary: parts.first.trim(),
+      secondary: parts.length > 1 ? parts.skip(1).join(' · ').trim() : 'Production Case Studies',
+    );
+  }
+
+  String _icon(String? value) => _icons.contains(value) ? value! : 'verified';
 }
+
+const _icons = {'verified', 'phone_iphone', 'laptop_chromebook', 'desktop_windows', 'web', 'devices'};
+
+const _fallbackHighlights = [
+  HomeCard(title: '14+ Platforms Shipped', iconKey: 'verified'),
+  HomeCard(title: 'Android & iOS', iconKey: 'phone_iphone', sortOrder: 1),
+  HomeCard(title: 'Modern Web', iconKey: 'laptop_chromebook', sortOrder: 2),
+  HomeCard(title: 'Native Desktop', iconKey: 'desktop_windows', sortOrder: 3),
+];
