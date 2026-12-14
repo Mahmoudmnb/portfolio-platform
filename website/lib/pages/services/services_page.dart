@@ -40,11 +40,11 @@ class ServicesPage extends AsyncStatelessComponent {
           link(href: settings?.favicon?.url ?? 'favicon.svg', rel: 'icon'),
           if (seo?.canonicalUrl != null) link(href: seo!.canonicalUrl!, rel: 'canonical'),
           if (seo?.ogTitle != null)
-            Component.element(tag: 'meta', attributes: {'property': 'og:title', 'content': seo!.ogTitle!}),
+            meta(attributes: {'property': 'og:title', 'content': seo!.ogTitle!}),
           if (seo?.ogDescription != null)
-            Component.element(tag: 'meta', attributes: {'property': 'og:description', 'content': seo!.ogDescription!}),
+            meta(attributes: {'property': 'og:description', 'content': seo!.ogDescription!}),
           if (seo?.ogImage?.url != null)
-            Component.element(tag: 'meta', attributes: {'property': 'og:image', 'content': seo!.ogImage!.url!}),
+            meta(attributes: {'property': 'og:image', 'content': seo!.ogImage!.url!}),
         ],
       ),
       Document.body(attributes: {'class': "bg-surface font-body-md text-on-surface antialiased"}),

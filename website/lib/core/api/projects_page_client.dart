@@ -22,7 +22,13 @@ class ProjectsPageClient {
       if (response.statusCode != 200) return null;
       final decoded = jsonDecode(response.body);
       if (decoded is! Map || decoded['data'] is! Map) return null;
-      return ProjectsPageData.fromJson(Map<String, dynamic>.from(decoded['data'] as Map));
+      final data = Map<String, dynamic>.from(decoded['data'] as Map);
+      if (data['is_published'] == false) return null;
+      if (data['status'] is String) {
+        final status = (data['status'] as String).toLowerCase();
+        if (status == 'draft' || status == 'unpublished') return null;
+      }
+      return ProjectsPageData.fromJson(data);
     } on Object {
       return null;
     }
@@ -44,13 +50,16 @@ class ProjectsPageClient {
           continue;
         }
       }
+      projects.sort((a, b) {
+        if (a.featured != b.featured) return a.featured ? -1 : 1;
+        return a.sortOrder.compareTo(b.sortOrder);
+      });
       return projects;
     } on Object {
       return null;
     }
   }
 
-  Future<http.Response> _get(String url) => _client
-      .get(Uri.parse(url), headers: const {'Accept': 'application/json'})
-      .timeout(timeout);
+  Future<http.Response> _get(String url) =>
+      _client.get(Uri.parse(url), headers: const {'Accept': 'application/json'}).timeout(timeout);
 }

@@ -113,7 +113,7 @@ class TeamMembersView extends AsyncStatelessComponent {
         ],
       );
     } catch (e) {
-      return ErrorCard(error: e.toString());
+      return section(classes: 'w-full', const []);
     }
   }
 

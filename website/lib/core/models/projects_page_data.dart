@@ -1,5 +1,4 @@
 import 'home_page_data.dart';
-import 'services_page_data.dart';
 import 'site_settings.dart';
 
 class ProjectsPageData {
@@ -22,17 +21,46 @@ class ProjectsPageData {
   });
 
   factory ProjectsPageData.fromJson(Map<String, dynamic> json) {
-    final content = _requiredMap(json, 'content');
+    final content = json['content'] is Map
+        ? Map<String, dynamic>.from(json['content'] as Map)
+        : const <String, dynamic>{};
+
+    final introValue = content['intro'];
+    final intro = introValue is Map ? _tryParse(() => HomeHero.fromJson(Map<String, dynamic>.from(introValue))) : null;
+
+    final seoValue = json['seo'];
+    final seo = seoValue is Map ? _tryParse(() => HomeSeo.fromJson(Map<String, dynamic>.from(seoValue))) : null;
+
     return ProjectsPageData(
-      intro: HomeHero.fromJson(_requiredMap(content, 'intro')),
+      intro: intro ?? const HomeHero(title: ''),
       highlights: _optionalCards(content, 'highlights'),
       deliverySteps: _optionalCards(content, 'delivery_steps'),
       sectionHeadings: _headings(content['section_headings']),
       cta: _optionalObject(content['cta'], HomeCta.fromJson),
-      seo: HomeSeo.fromJson(_requiredMap(json, 'seo')),
-      featuredProjects: _objects(json['featured_projects'], ProjectSummary.fromJson),
+      seo:
+          seo ??
+          const HomeSeo(
+            title: '',
+            description: '',
+            canonicalUrl: null,
+            ogTitle: null,
+            ogDescription: null,
+            twitterTitle: null,
+            twitterDescription: null,
+            robotsIndex: true,
+            robotsFollow: true,
+            ogImage: null,
+          ),
+      featuredProjects: _objects(
+        json['featured_projects'],
+        ProjectSummary.fromJson,
+      ).where((project) => project.isUsable).toList(),
     );
   }
+
+  List<HomeCard> visibleHighlights() => visibleCards(highlights);
+
+  List<HomeCard> visibleDeliverySteps() => visibleCards(deliverySteps);
 }
 
 class ProjectStoreLink {
@@ -43,9 +71,9 @@ class ProjectStoreLink {
   const ProjectStoreLink({required this.platform, required this.label, required this.url});
 
   factory ProjectStoreLink.fromJson(Map<String, dynamic> json) => ProjectStoreLink(
-    platform: _requiredString(json, 'platform'),
-    label: _requiredString(json, 'label'),
-    url: _requiredString(json, 'url'),
+    platform: json['platform'] is String ? json['platform'] as String : '',
+    label: json['label'] is String ? json['label'] as String : '',
+    url: json['url'] is String ? json['url'] as String : '',
   );
 }
 
@@ -84,9 +112,11 @@ class ProjectSummary {
     final category = json['category'] is Map ? Map<String, dynamic>.from(json['category'] as Map) : null;
     return ProjectSummary(
       id: json['id'] is int ? json['id'] as int : null,
-      slug: _requiredString(json, 'slug'),
-      title: _requiredString(json, 'title'),
-      summary: _requiredString(json, 'summary'),
+      slug: _stringOrEmpty(json['slug']),
+      title: _stringOrEmpty(json['title']),
+      summary: _stringOrEmpty(json['summary']).isNotEmpty
+          ? _stringOrEmpty(json['summary'])
+          : _stringOrEmpty(json['description']),
       featured: json['featured'] is bool ? json['featured'] as bool : false,
       sortOrder: json['sort_order'] is int ? json['sort_order'] as int : 0,
       cover: _optionalObject(json['cover'], SiteMedia.fromJson),
@@ -95,31 +125,38 @@ class ProjectSummary {
       projectType: _stringOrNull(json['project_type']),
       platforms: _strings(json['platforms']),
       technologies: _names(json['technologies']),
-      storeLinks: _objects(json['store_links'], ProjectStoreLink.fromJson),
+      storeLinks: _objects(
+        json['store_links'],
+        ProjectStoreLink.fromJson,
+      ).where((link) => link.url.trim().isNotEmpty && link.platform.trim().isNotEmpty).toList(),
     );
   }
 
   bool get isUsable => title.trim().isNotEmpty && cover?.url?.trim().isNotEmpty == true;
 
   String? storeUrl(String platform) {
+    final wanted = platform.toLowerCase();
     for (final link in storeLinks) {
-      if (link.platform.toLowerCase() == platform) return link.url;
+      if (link.platform.toLowerCase() == wanted && link.url.trim().isNotEmpty) return link.url;
     }
     return null;
   }
 
   String get platformLabel {
-    if (platforms.isEmpty) return _titleCase(projectType?.replaceAll('_', ' ') ?? 'Multi-Platform');
+    if (platforms.isEmpty) {
+      final type = projectType?.replaceAll('_', ' ');
+      return type == null || type.trim().isEmpty ? 'Multi-Platform' : _titleCase(type);
+    }
     return platforms.map(_platformName).join(' • ');
   }
 
   String get dataCategories {
     final values = <String>{
-      if (projectType != null) projectType!,
-      ...platforms,
-      if (categorySlug != null) categorySlug!,
+      if (projectType != null) projectType!.toLowerCase().replaceAll(' ', '_'),
+      ...platforms.map((value) => value.toLowerCase().replaceAll(' ', '_')),
+      if (categorySlug != null) categorySlug!.toLowerCase(),
     };
-    return values.join(' ');
+    return values.where((value) => value.trim().isNotEmpty).join(' ');
   }
 }
 
@@ -141,51 +178,68 @@ String _titleCase(String value) => value
 
 List<HomeCard>? _optionalCards(Map<String, dynamic> json, String key) {
   if (!json.containsKey(key) || json[key] == null) return null;
-  return _objects(json[key], HomeCard.fromJson);
+  if (json[key] is! List) return const [];
+  final result = <HomeCard>[];
+  for (final item in json[key] as List) {
+    if (item is! Map) continue;
+    try {
+      final card = HomeCard.fromJson(Map<String, dynamic>.from(item));
+      if (card.title.trim().isNotEmpty) result.add(card);
+    } on Object {
+      continue;
+    }
+  }
+  return result;
+}
+
+List<HomeCard> visibleCards(List<HomeCard>? cards) {
+  if (cards == null) return const [];
+  final result = cards.where((card) => card.isVisible && card.title.trim().isNotEmpty).toList();
+  result.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+  return result;
 }
 
 Map<String, HomeHeading> _headings(Object? value) {
   if (value == null) return const {};
-  if (value is! Map) throw const FormatException('Invalid section headings');
-  return {
-    for (final entry in value.entries)
-      if (entry.key is String && entry.value is Map)
-        entry.key as String: HomeHeading.fromJson(Map<String, dynamic>.from(entry.value as Map)),
-  };
+  if (value is! Map) return const {};
+  final result = <String, HomeHeading>{};
+  for (final entry in value.entries) {
+    if (entry.key is! String || entry.value is! Map) continue;
+    try {
+      result[entry.key as String] = HomeHeading.fromJson(Map<String, dynamic>.from(entry.value as Map));
+    } on Object {
+      continue;
+    }
+  }
+  return result;
 }
-
-Map<String, dynamic> _requiredMap(Map<String, dynamic> json, String key) {
-  final value = json[key];
-  if (value is! Map) throw FormatException('Invalid $key');
-  return Map<String, dynamic>.from(value);
-}
-
-String _requiredString(Map<String, dynamic> json, String key) {
-  final value = json[key];
-  if (value is! String) throw FormatException('Invalid $key');
-  return value;
-}
-
-String? _stringOrNull(Object? value) => value is String && value.trim().isNotEmpty ? value : null;
 
 T? _optionalObject<T>(Object? value, T Function(Map<String, dynamic>) parse) {
   if (value == null) return null;
-  if (value is! Map) throw const FormatException('Invalid object');
-  return parse(Map<String, dynamic>.from(value));
+  if (value is! Map) return null;
+  try {
+    return parse(Map<String, dynamic>.from(value));
+  } on Object {
+    return null;
+  }
 }
 
 List<T> _objects<T>(Object? value, T Function(Map<String, dynamic>) parse) {
-  if (value == null) return const [];
-  if (value is! List) throw const FormatException('Invalid list');
-  return value.map((item) {
-    if (item is! Map) throw const FormatException('Invalid list item');
-    return parse(Map<String, dynamic>.from(item));
-  }).toList();
+  if (value is! List) return const [];
+  final result = <T>[];
+  for (final item in value) {
+    if (item is! Map) continue;
+    try {
+      result.add(parse(Map<String, dynamic>.from(item)));
+    } on Object {
+      continue;
+    }
+  }
+  return result;
 }
 
-List<String> _strings(Object? value) => value is List
-    ? value.whereType<String>().where((item) => item.trim().isNotEmpty).toList()
-    : const [];
+List<String> _strings(Object? value) =>
+    value is List ? value.whereType<String>().where((item) => item.trim().isNotEmpty).toList() : const [];
 
 List<String> _names(Object? value) => value is List
     ? value
@@ -195,3 +249,15 @@ List<String> _names(Object? value) => value is List
           .where((item) => item.trim().isNotEmpty)
           .toList()
     : const [];
+
+String _stringOrEmpty(Object? value) => value is String ? value : '';
+
+String? _stringOrNull(Object? value) => value is String && value.trim().isNotEmpty ? value : null;
+
+T? _tryParse<T>(T Function() parse) {
+  try {
+    return parse();
+  } on Object {
+    return null;
+  }
+}

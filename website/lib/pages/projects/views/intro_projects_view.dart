@@ -2,7 +2,6 @@ import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
 import '../../../core/models/home_page_data.dart';
-import '../../../core/models/services_page_data.dart';
 
 class IntroProjectsView extends StatelessComponent {
   final HomeHero? intro;
@@ -12,11 +11,18 @@ class IntroProjectsView extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    final title = intro?.title ?? "Products We've Brought to Life.";
-    final highlighted = intro?.highlightedText ?? 'Brought to Life.';
+    final title = intro?.title.trim().isNotEmpty == true ? intro!.title : "Products We've Brought to Life.";
+    final highlighted = intro?.highlightedText?.trim().isNotEmpty == true
+        ? intro!.highlightedText!
+        : 'Brought to Life.';
     final titleParts = _splitTitle(title, highlighted);
     final eyebrow = _splitEyebrow(intro?.eyebrow);
-    final items = highlights == null || highlights!.isEmpty ? _fallbackHighlights : visibleCards(highlights);
+    final configuredItems =
+        highlights == null
+              ? const <HomeCard>[]
+              : highlights!.where((item) => item.isVisible && item.title.trim().isNotEmpty).toList()
+          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    final items = configuredItems.isEmpty ? _fallbackHighlights : configuredItems;
     return section(
       classes: "relative w-full max-w-7xl mx-auto px-6 sm:px-8 pt-10 pb-16 overflow-hidden",
       [
@@ -79,7 +85,7 @@ class IntroProjectsView extends StatelessComponent {
               classes: "font-body-lg text-body-lg text-on-surface-variant max-w-2xl leading-relaxed",
               [
                 .text(
-                  ' ${intro?.description ?? 'From consumer mobile apps to high-throughput web dashboards and mission-critical desktop systems, explore the digital products engineered and deployed by Brothers-Tech.'} ',
+                  ' ${intro?.description?.trim().isNotEmpty == true ? intro!.description! : 'From consumer mobile apps to high-throughput web dashboards and mission-critical desktop systems, explore the digital products engineered and deployed by Brothers-Tech.'} ',
                 ),
               ],
             ),
