@@ -5,8 +5,7 @@
 // Generated with jaspr_builder
 
 import 'package:jaspr/server.dart';
-import 'package:bro_tech_web/pages/contact/views/contact_form_view.dart'
-    as _contact_form_view;
+import 'package:bro_tech_web/pages/site_page.dart' as _site_page;
 
 /// Default [ServerOptions] for use with your Jaspr project.
 ///
@@ -27,24 +26,13 @@ import 'package:bro_tech_web/pages/contact/views/contact_form_view.dart'
 ServerOptions get defaultServerOptions => ServerOptions(
   clientId: 'main.client.dart.js',
   clients: {
-    _contact_form_view.ContactFormView:
-        ClientTarget<_contact_form_view.ContactFormView>(
-          'contact_form_view',
-          params: __contact_form_viewContactFormView,
-        ),
+    _site_page.SitePage: ClientTarget<_site_page.SitePage>(
+      'site_page',
+      params: __site_pageSitePage,
+    ),
   },
 );
 
-Map<String, Object?> __contact_form_viewContactFormView(
-  _contact_form_view.ContactFormView c,
-) => {
-  'nameLabel': c.nameLabel,
-  'emailLabel': c.emailLabel,
-  'subjectLabel': c.subjectLabel,
-  'messageLabel': c.messageLabel,
-  'submitLabel': c.submitLabel,
-  'sendingLabel': c.sendingLabel,
-  'successMessage': c.successMessage,
-  'errorMessage': c.errorMessage,
-  'confidentialityNote': c.confidentialityNote,
+Map<String, Object?> __site_pageSitePage(_site_page.SitePage c) => {
+  'page': c.page,
 };
