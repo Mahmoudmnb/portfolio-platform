@@ -1,13 +1,23 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
+import '../../../core/models/projects_page_data.dart';
+import 'store_button.dart';
+
 class PrimaryProjectCard extends StatelessComponent {
+  final ProjectSummary? project;
+
+  const PrimaryProjectCard({this.project});
+
   @override
   Component build(BuildContext context) {
+    final tags = project == null
+        ? const ['Multi-Platform', 'Admin Desktop', 'Instructor App', 'Student App']
+        : {...project!.platforms.map(_platformName), ...project!.technologies}.toList();
     return section(
       classes: "project-item w-full max-w-7xl mx-auto px-6 sm:px-8 mb-20",
       attributes: {
-        "data-categories": "web mobile multi",
+        "data-categories": project?.dataCategories ?? "web mobile multi",
       },
       [
         div(
@@ -32,7 +42,7 @@ class PrimaryProjectCard extends StatelessComponent {
                           classes:
                               "px-2.5 py-1 rounded bg-secondary/10 border border-secondary/30 font-label-mono text-label-mono-xs text-secondary uppercase font-semibold",
                           [
-                            .text(" Featured Flagship "),
+                            .text(' ${project?.categoryName ?? 'Featured Flagship'} '),
                           ],
                         ),
                         span(
@@ -45,7 +55,7 @@ class PrimaryProjectCard extends StatelessComponent {
                           classes:
                               "font-label-mono text-label-mono-xs text-on-surface-variant tracking-wider uppercase",
                           [
-                            .text(" Multi-Platform • Dashboard + iOS/Android Mobile "),
+                            .text(' ${project?.platformLabel ?? 'Multi-Platform • Dashboard + iOS/Android Mobile'} '),
                           ],
                         ),
                       ],
@@ -54,54 +64,33 @@ class PrimaryProjectCard extends StatelessComponent {
                       classes:
                           "font-headline-lg text-headline-lg text-on-surface font-semibold tracking-tight group-hover:text-primary transition-colors",
                       [
-                        .text(" Quran Institute Management System "),
+                        .text(' ${project?.title ?? 'Quran Institute Management System'} '),
                       ],
                     ),
                     p(
                       classes: "font-body-lg text-body-lg text-on-surface-variant leading-relaxed",
                       [
                         .text(
-                          " A multi-platform Quran institute management system with dedicated admin, teacher, and student applications, customized and deployed in 3 different versions for three institutes, with features adapted to each institute’s specific workflow and requirements. ",
+                          ' ${project?.summary ?? 'A multi-platform Quran institute management system with dedicated admin, teacher, and student applications, customized and deployed in 3 different versions for three institutes, with features adapted to each institute’s specific workflow and requirements.'} ',
                         ),
                       ],
                     ),
                     div(
                       classes: "flex flex-wrap gap-2 pt-2",
                       [
-                        span(
-                          classes:
-                              "px-2.5 py-1 rounded bg-surface-container-high border border-outline-variant/30 font-label-mono text-label-mono-xs text-primary",
-                          [
-                            .text("Multi-Platform"),
-                          ],
-                        ),
-                        span(
-                          classes:
-                              "px-2.5 py-1 rounded bg-surface-container-high border border-outline-variant/30 font-label-mono text-label-mono-xs text-primary",
-                          [
-                            .text("Admin Desktop"),
-                          ],
-                        ),
-                        span(
-                          classes:
-                              "px-2.5 py-1 rounded bg-surface-container-high border border-outline-variant/30 font-label-mono text-label-mono-xs text-primary",
-                          [
-                            .text("Instructor App"),
-                          ],
-                        ),
-                        span(
-                          classes:
-                              "px-2.5 py-1 rounded bg-surface-container-high border border-outline-variant/30 font-label-mono text-label-mono-xs text-primary",
-                          [
-                            .text("Student App"),
-                          ],
-                        ),
+                        for (final tag in tags)
+                          span(
+                            classes:
+                                "px-2.5 py-1 rounded bg-surface-container-high border border-outline-variant/30 font-label-mono text-label-mono-xs text-primary",
+                            [.text(tag)],
+                          ),
                       ],
                     ),
                     div(
                       classes: "flex flex-wrap items-center gap-4 pt-4",
                       [
-                        a(
+                        if (project == null)
+                          a(
                           classes:
                               "inline-flex items-center gap-2 h-11 px-6 rounded-lg bg-primary-container text-on-primary-container font-headline-sm text-body-md font-medium hover:bg-primary transition-all duration-200 shadow-[0_0_20px_rgba(77,142,255,0.4)]",
                           href: "https://play.google.com/store/apps/details?id=com.brothers.alsaad_mosque_institute",
@@ -128,7 +117,21 @@ class PrimaryProjectCard extends StatelessComponent {
                               ],
                             ),
                           ],
-                        ),
+                          )
+                        else ...[
+                          if (project!.storeUrl('android') != null)
+                            StoreButton(
+                              href: project!.storeUrl('android')!,
+                              label: 'Android',
+                              type: StoreType.android,
+                            ),
+                          if (project!.storeUrl('ios') != null)
+                            StoreButton(
+                              href: project!.storeUrl('ios')!,
+                              label: 'iOS',
+                              type: StoreType.ios,
+                            ),
+                        ],
                       ],
                     ),
                   ],
@@ -147,8 +150,11 @@ class PrimaryProjectCard extends StatelessComponent {
                       [
                         img(
                           classes: "block h-auto w-full",
-                          src: "assets/images/alsaad/Quran%20System.png",
-                          alt: "Quran Institute Management System dashboard and mobile applications",
+                          src: project?.cover?.url ?? "assets/images/alsaad/Quran%20System.png",
+                          alt:
+                              project?.cover?.alt ??
+                              project?.title ??
+                              "Quran Institute Management System dashboard and mobile applications",
                           attributes: {
                             "decoding": "async",
                           },
@@ -164,4 +170,13 @@ class PrimaryProjectCard extends StatelessComponent {
       ],
     );
   }
+
+  String _platformName(String value) => switch (value) {
+    'ios' => 'iOS',
+    'android' => 'Android',
+    'macos' => 'macOS',
+    'windows' => 'Windows',
+    'web' => 'Web',
+    _ => '${value[0].toUpperCase()}${value.substring(1)}',
+  };
 }

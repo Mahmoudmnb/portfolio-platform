@@ -1,9 +1,20 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
+import '../../../core/models/home_page_data.dart';
+
 class IntroView extends StatelessComponent {
+  final HomeHero? hero;
+  final List<HomeCard>? highlights;
+
+  const IntroView({this.hero, this.highlights});
+
   @override
   Component build(BuildContext context) {
+    final title = hero?.title ?? 'We Build Software That Moves Businesses Forward.';
+    final highlighted = hero?.highlightedText ?? 'Moves Businesses Forward.';
+    final titleParts = _splitTitle(title, highlighted);
+    final visibleHighlights = _visibleOrFallback(highlights, _fallbackHighlights);
     return section(
       classes: "relative w-full overflow-hidden bg-surface py-16 sm:py-24 lg:py-28",
       [
@@ -47,7 +58,7 @@ class IntroView extends StatelessComponent {
                         span(
                           classes: "font-label-mono text-label-mono uppercase tracking-wider font-semibold",
                           [
-                            .text("MULTI-PLATFORM SOFTWARE STUDIO"),
+                            .text(hero?.eyebrow ?? 'MULTI-PLATFORM SOFTWARE STUDIO'),
                           ],
                         ),
                       ],
@@ -56,21 +67,22 @@ class IntroView extends StatelessComponent {
                       classes:
                           "font-display-hero text-headline-lg lg:text-display-hero text-on-surface font-semibold tracking-tight leading-[1.1]",
                       [
-                        .text(" We Build Software That "),
+                        .text(' ${titleParts.before}'),
                         span(
                           classes:
                               "bg-gradient-to-r from-primary via-secondary to-secondary-container bg-clip-text text-transparent",
                           [
-                            .text("Moves Businesses Forward."),
+                            .text(titleParts.highlighted),
                           ],
                         ),
+                        .text(titleParts.after),
                       ],
                     ),
                     p(
                       classes: "font-body-lg text-body-lg text-on-surface-variant max-w-xl leading-relaxed",
                       [
                         .text(
-                          " From mobile apps to web platforms and desktop systems, Brothers-Tech designs and develops reliable digital products built around real business needs. ",
+                          ' ${hero?.description ?? 'From mobile apps to web platforms and desktop systems, Brothers-Tech designs and develops reliable digital products built around real business needs.'} ',
                         ),
                       ],
                     ),
@@ -80,14 +92,14 @@ class IntroView extends StatelessComponent {
                         a(
                           classes:
                               "inline-flex items-center justify-center h-12 px-7 rounded-lg bg-primary-container text-on-primary-container font-body-md text-body-md font-semibold hover:bg-primary transition-all duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_0_24px_rgba(77,142,255,0.35)] group",
-                          href: "/contact",
+                          href: hero?.primaryCta?.url ?? '/contact',
                           attributes: {
                             "data-path": "contact",
                           },
                           [
                             span(
                               [
-                                .text("Start Your Project"),
+                                .text(hero?.primaryCta?.label ?? 'Start Your Project'),
                               ],
                             ),
                             span(
@@ -102,9 +114,9 @@ class IntroView extends StatelessComponent {
                         a(
                           classes:
                               "inline-flex items-center justify-center h-12 px-7 rounded-lg bg-surface-container-high/60 hover:bg-surface-container-high text-on-surface font-body-md text-body-md font-medium border border-outline-variant/40 hover:border-outline/50 transition-all duration-200",
-                          href: "#selected-work",
+                          href: hero?.secondaryCta?.url ?? '#selected-work',
                           [
-                            .text(" Explore Our Work "),
+                            .text(' ${hero?.secondaryCta?.label ?? 'Explore Our Work'} '),
                           ],
                         ),
                       ],
@@ -113,69 +125,20 @@ class IntroView extends StatelessComponent {
                       classes:
                           "pt-6 flex flex-wrap items-center gap-3 sm:gap-4 border-t border-outline-variant/20 w-full text-on-surface-variant text-body-sm font-label-mono",
                       [
-                        div(
-                          classes: "flex items-center gap-2",
-                          [
+                        for (var index = 0; index < visibleHighlights.length; index++) ...[
+                          if (index > 0) span(classes: 'text-outline-variant', [.text('•')]),
+                          div(classes: 'flex items-center gap-2', [
                             span(
-                              classes: "material-symbols-outlined text-secondary text-base",
-                              [
-                                .text("check_circle"),
-                              ],
+                              classes:
+                                  'material-symbols-outlined ${index.isEven ? 'text-secondary' : 'text-primary'} text-base',
+                              [.text(visibleHighlights[index].iconKey ?? 'check_circle')],
                             ),
                             span(
-                              classes: "text-on-surface font-medium",
-                              [
-                                .text("Real-World Products"),
-                              ],
+                              classes: 'text-on-surface font-medium',
+                              [.text(visibleHighlights[index].title)],
                             ),
-                          ],
-                        ),
-                        span(
-                          classes: "text-outline-variant",
-                          [
-                            .text("•"),
-                          ],
-                        ),
-                        div(
-                          classes: "flex items-center gap-2",
-                          [
-                            span(
-                              classes: "material-symbols-outlined text-primary text-base",
-                              [
-                                .text("devices"),
-                              ],
-                            ),
-                            span(
-                              classes: "text-on-surface font-medium",
-                              [
-                                .text("Multi-Platform Dev"),
-                              ],
-                            ),
-                          ],
-                        ),
-                        span(
-                          classes: "text-outline-variant",
-                          [
-                            .text("•"),
-                          ],
-                        ),
-                        div(
-                          classes: "flex items-center gap-2",
-                          [
-                            span(
-                              classes: "material-symbols-outlined text-secondary text-base",
-                              [
-                                .text("verified"),
-                              ],
-                            ),
-                            span(
-                              classes: "text-on-surface font-medium",
-                              [
-                                .text("End-to-End Delivery"),
-                              ],
-                            ),
-                          ],
-                        ),
+                          ]),
+                        ],
                       ],
                     ),
                   ],
@@ -187,4 +150,26 @@ class IntroView extends StatelessComponent {
       ],
     );
   }
+
+  ({String before, String highlighted, String after}) _splitTitle(String title, String highlighted) {
+    final index = title.indexOf(highlighted);
+    if (highlighted.isEmpty || index < 0) return (before: title, highlighted: '', after: '');
+    return (
+      before: title.substring(0, index),
+      highlighted: highlighted,
+      after: title.substring(index + highlighted.length),
+    );
+  }
+
+  List<HomeCard> _visibleOrFallback(List<HomeCard>? cards, List<HomeCard> fallback) {
+    if (cards == null || cards.isEmpty) return fallback;
+    final visible = cards.where((card) => card.isVisible).toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    return visible;
+  }
 }
+
+const _fallbackHighlights = [
+  HomeCard(title: 'Real-World Products', iconKey: 'check_circle', sortOrder: 0),
+  HomeCard(title: 'Multi-Platform Dev', iconKey: 'devices', sortOrder: 1),
+  HomeCard(title: 'End-to-End Delivery', iconKey: 'verified', sortOrder: 2),
+];

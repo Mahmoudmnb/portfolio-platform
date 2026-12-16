@@ -135,7 +135,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           TextButton(
             onPressed: () => showLicensePage(
               context: context,
-              applicationName: 'Bannan Studio',
+              applicationName: 'Brothers-Tech Studio',
             ),
             child: const Text('Open-source licenses'),
           ),
