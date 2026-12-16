@@ -228,9 +228,9 @@ class PortfolioApi {
       int? seconds = int.tryParse(retry ?? '');
       if (seconds == null && retry != null) {
         try {
-          seconds = parseHttpDate(retry)
-              .difference(DateTime.now().toUtc())
-              .inSeconds;
+          seconds = parseHttpDate(
+            retry,
+          ).difference(DateTime.now().toUtc()).inSeconds;
           if (seconds < 0) seconds = 0;
         } catch (_) {}
       }
@@ -239,8 +239,10 @@ class PortfolioApi {
             ? m['message'] as String
             : switch (status) {
                 413 => 'Image is too large.',
-                403 => 'Owner access is unavailable. Sign out or contact the server administrator.',
-                409 => 'This item is still referenced or published. Detach references or unpublish before deleting.',
+                403 =>
+                  'Owner access is unavailable. Sign out or contact the server administrator.',
+                409 =>
+                  'This item is still referenced or published. Detach references or unpublish before deleting.',
                 429 => 'Too many requests. Wait before trying again.',
                 _ =>
                   'The server could not complete this request (HTTP $status).',
@@ -328,9 +330,50 @@ class PortfolioApi {
             ))['data']
             as Map,
       );
+
+  Future<List<AdminPage>> pages() async =>
+      ((await get('admin/pages'))['data'] as List)
+          .map(
+            (item) =>
+                AdminPage.fromJson(Map<String, dynamic>.from(item as Map)),
+          )
+          .toList();
+
+  Future<AdminPage> page(String pageKey) async => AdminPage.fromJson(
+    Map<String, dynamic>.from(
+      (await get('admin/pages/$pageKey'))['data'] as Map,
+    ),
+  );
+
+  Future<AdminPage> putPage(String pageKey, WritePayload payload) async =>
+      AdminPage.fromJson(
+        Map<String, dynamic>.from(
+          (await request(
+                'PUT',
+                'admin/pages/$pageKey',
+                body: payload.toJson(),
+              ))['data']
+              as Map,
+        ),
+      );
+
+  Future<AdminMedia> updateMediaAlt(int id, String? altText) async =>
+      AdminMedia.fromJson(
+        Map<String, dynamic>.from(
+          (await request(
+                'PATCH',
+                'admin/media/$id',
+                body: WritePayload('MediaMetadataUpdate', {
+                  'alt_text': altText,
+                }).toJson(),
+              ))['data']
+              as Map,
+        ),
+      );
   Future<AdminMedia> upload(
     String path,
     String filename, {
+    String? altText,
     CancelToken? cancel,
     void Function(int, int)? progress,
   }) async => AdminMedia.fromJson(
@@ -343,6 +386,7 @@ class PortfolioApi {
             progress: progress,
             body: FormData.fromMap({
               'file': await MultipartFile.fromFile(path, filename: filename),
+              'alt_text': ?altText,
             }),
           ))['data']
           as Map,

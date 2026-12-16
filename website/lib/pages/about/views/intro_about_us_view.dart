@@ -1,9 +1,20 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
+import '../../../core/models/home_page_data.dart';
+
 class IntroAboutUsView extends StatelessComponent {
+  final HomeHero? intro;
+  final List<HomeCard>? highlights;
+
+  const IntroAboutUsView({this.intro, this.highlights});
+
   @override
   Component build(BuildContext context) {
+    final title = intro?.title ?? 'Small Team. Serious Software.';
+    final highlighted = intro?.highlightedText ?? 'Serious Software.';
+    final titleParts = _splitTitle(title, highlighted);
+    final items = highlights ?? _fallbackHighlights;
     return section(
       classes: "relative w-full max-w-7xl mx-auto px-6 sm:px-8 pt-16 sm:pt-24 pb-20 sm:pb-28",
       [
@@ -20,7 +31,7 @@ class IntroAboutUsView extends StatelessComponent {
                 span(
                   classes: "font-label-mono text-label-mono text-secondary tracking-widest uppercase",
                   [
-                    .text("ABOUT BROTHERS-TECH"),
+                    .text(intro?.eyebrow ?? 'ABOUT BROTHERS-TECH'),
                   ],
                 ),
               ],
@@ -28,11 +39,11 @@ class IntroAboutUsView extends StatelessComponent {
             h1(
               classes: "font-display-hero text-display-hero text-on-surface tracking-tight",
               [
-                .text(" Small Team. "),
+                .text(' ${titleParts.before}'),
                 span(
                   classes: "block bg-gradient-to-r from-primary via-secondary to-primary bg-clip-text text-transparent",
                   [
-                    .text(" Serious Software. "),
+                    .text('${titleParts.highlighted} '),
                   ],
                 ),
               ],
@@ -41,61 +52,23 @@ class IntroAboutUsView extends StatelessComponent {
               classes: "font-body-lg text-body-lg text-on-surface-variant max-w-2xl leading-relaxed",
               [
                 .text(
-                  " Brothers-Tech is a software development team focused on building practical, reliable digital products across mobile, web and desktop. ",
+                  ' ${intro?.description ?? 'Brothers-Tech is a software development team focused on building practical, reliable digital products across mobile, web and desktop.'} ',
                 ),
               ],
             ),
             div(
               classes: "pt-4 flex flex-wrap items-center gap-3 sm:gap-4 font-label-mono text-label-mono text-tertiary",
               [
-                span(
-                  classes: "flex items-center gap-2",
-                  [
+                for (var index = 0; index < items.length; index++) ...[
+                  if (index > 0) span(classes: 'text-outline-variant', [.text('•')]),
+                  span(classes: 'flex items-center gap-2', [
                     span(
-                      classes: "material-symbols-outlined text-secondary text-[16px]",
-                      [
-                        .text("verified"),
-                      ],
+                      classes: 'material-symbols-outlined text-secondary text-[16px]',
+                      [.text(items[index].iconKey ?? 'verified')],
                     ),
-                    .text(" Practitioner-Led "),
-                  ],
-                ),
-                span(
-                  classes: "text-outline-variant",
-                  [
-                    .text("•"),
-                  ],
-                ),
-                span(
-                  classes: "flex items-center gap-2",
-                  [
-                    span(
-                      classes: "material-symbols-outlined text-secondary text-[16px]",
-                      [
-                        .text("forum"),
-                      ],
-                    ),
-                    .text(" Direct Communication "),
-                  ],
-                ),
-                span(
-                  classes: "text-outline-variant",
-                  [
-                    .text("•"),
-                  ],
-                ),
-                span(
-                  classes: "flex items-center gap-2",
-                  [
-                    span(
-                      classes: "material-symbols-outlined text-secondary text-[16px]",
-                      [
-                        .text("devices"),
-                      ],
-                    ),
-                    .text(" Multi-Platform Craft "),
-                  ],
-                ),
+                    .text(' ${items[index].title} '),
+                  ]),
+                ],
               ],
             ),
           ],
@@ -103,4 +76,16 @@ class IntroAboutUsView extends StatelessComponent {
       ],
     );
   }
+
+  ({String before, String highlighted}) _splitTitle(String title, String highlighted) {
+    final index = title.indexOf(highlighted);
+    if (highlighted.isEmpty || index < 0) return (before: title, highlighted: '');
+    return (before: title.substring(0, index), highlighted: title.substring(index));
+  }
 }
+
+const _fallbackHighlights = [
+  HomeCard(title: 'Practitioner-Led', iconKey: 'verified'),
+  HomeCard(title: 'Direct Communication', iconKey: 'forum', sortOrder: 1),
+  HomeCard(title: 'Multi-Platform Craft', iconKey: 'devices', sortOrder: 2),
+];

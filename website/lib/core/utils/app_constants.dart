@@ -7,7 +7,10 @@ class AppConstants {
   const AppConstants._();
 
   // endpoints
-  static const baseUrl = "https://api.mahmoudbannan.com/api/v1";
+  static const baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://api.mahmoudbannan.com/api/v1',
+  );
   static const inquiries = "$baseUrl/inquiries";
   static const entries = "$baseUrl/entries";
   static const teamMember = "$baseUrl/team-members";

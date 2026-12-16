@@ -14,14 +14,22 @@ const formSections = <String, Map<String, List<String>>>{
   'entries': {
     'Basics': ['title', 'summary'],
     'Cover and gallery': ['cover_media_id', 'gallery'],
-    'Description': ['description'],
+    'Description': ['description', 'challenge', 'solution', 'outcomes'],
     'Classification and contributors': [
       'category_id',
       'technology_ids',
       'contributor_ids',
     ],
-    'Links': ['repository_url', 'demo_url', 'external_url'],
-    'Details and visibility': ['kind', 'slug', 'featured', 'sort_order'],
+    'Links': ['repository_url', 'demo_url', 'external_url', 'store_links'],
+    'Search appearance': ['seo_title', 'seo_description'],
+    'Details and visibility': [
+      'kind',
+      'project_type',
+      'platforms',
+      'slug',
+      'featured',
+      'sort_order',
+    ],
   },
   'team-members': {
     'Profile': ['name', 'role_title', 'bio'],
@@ -30,6 +38,8 @@ const formSections = <String, Map<String, List<String>>>{
   },
   'services': {
     'Service': ['title', 'summary', 'description'],
+    'Presentation': ['features', 'cover_media_id', 'cta_label', 'cta_url'],
+    'Search appearance': ['seo_title', 'seo_description'],
     'Details': ['slug', 'icon_key', 'sort_order', 'is_active'],
   },
   'categories': {
@@ -45,8 +55,18 @@ const formSections = <String, Map<String, List<String>>>{
       'introduction',
       'contact_email',
       'availability',
+      'phone',
+      'location',
+      'availability_text',
     ],
-    'Branding and links': ['logo_media_id', 'social_links'],
+    'Branding': [
+      'logo_media_id',
+      'logo_light_media_id',
+      'logo_dark_media_id',
+      'favicon_media_id',
+    ],
+    'Navigation and social links': ['navigation', 'social_links'],
+    'Footer and calls to action': ['footer', 'shared_cta', 'legal_links'],
     'Search appearance': ['default_seo_title', 'default_seo_description'],
   },
   'inquiries': {
@@ -67,6 +87,11 @@ Map<String, dynamic> writableValues(String path, Json response) {
         key as String: response[key],
   };
   if (path == 'entries') {
+    // Older responses exposed effective SEO text but had no writable override.
+    if (!response.containsKey('project_type')) {
+      result.remove('seo_title');
+      result.remove('seo_description');
+    }
     result['technology_ids'] = (response['technologies'] as List? ?? [])
         .map((e) => e['id'])
         .toList();
@@ -165,6 +190,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             'gallery': <Json>[],
             'technology_ids': <int>[],
             'contributor_ids': <int>[],
+            'platforms': <String>[],
+            'store_links': <Json>[],
+            'outcomes': <String>[],
           });
         }
         if (path == 'team-members') {
@@ -175,7 +203,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           });
         }
         if (path == 'services') {
-          values.addAll({'is_active': false, 'sort_order': 0});
+          values.addAll({
+            'is_active': false,
+            'sort_order': 0,
+            'features': <String>[],
+          });
         }
         if (path == 'categories') values['sort_order'] = 0;
       }
@@ -488,15 +520,17 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
                         SelectableText(
-                          '${response['name']} <${response['email']}>\n${localTime(response['submitted_at'])}',
+                          '${response['name']} <${response['email']}>\n${localTime(response['submitted_at'])}'
+                          '${response['source_page'] == null ? '' : '\nSource page: ${response['source_page']}'}',
                         ),
                         const SizedBox(height: 16),
                         SelectableText('${response['message']}'),
                         TextButton.icon(
                           onPressed: () async {
                             final email = response['email']?.toString() ?? '';
-                            if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                                    .hasMatch(email) ||
+                            if (!RegExp(
+                                  r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                                ).hasMatch(email) ||
                                 email.contains(RegExp(r'[\r\n]'))) {
                               notice(context, 'Invalid email address.');
                               return;
@@ -611,6 +645,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       'cover_media_id',
       'photo_media_id',
       'logo_media_id',
+      'logo_light_media_id',
+      'logo_dark_media_id',
+      'favicon_media_id',
       'category_id',
     ].contains(key)) {
       final r = key == 'category_id' ? Resource.categories : Resource.media;
@@ -697,7 +734,14 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       );
     }
     if (key == 'gallery') return gallery();
-    if (key == 'links' || key == 'social_links') return links(key);
+    if (key == 'links' || key == 'social_links' || key == 'navigation') {
+      return links(key);
+    }
+    if (key == 'footer') return footerField();
+    if (key == 'shared_cta') return sharedCtaField();
+    if (key == 'legal_links') return legalLinksField();
+    if (value is List || t == 'array') return listField(key, s);
+    if (value is Map || t == 'object') return objectField(key, s);
     if (t == 'boolean') {
       return SwitchListTile(
         contentPadding: EdgeInsets.zero,
@@ -715,8 +759,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           errorText: errors[key],
         ),
         items: [
-          for (final v in s['enum'] as List)
-            DropdownMenuItem(value: v as String, child: Text(label(v))),
+          for (final v in (s['enum'] as List).whereType<String>())
+            DropdownMenuItem(value: v, child: Text(label(v))),
         ],
         onChanged: busy ? null : (v) => change(key, v),
       );
@@ -854,6 +898,41 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                       change(key, rows);
                     },
                   ),
+                  if (key == 'social_links')
+                    TextFormField(
+                      initialValue: rows[i]['platform'] as String?,
+                      maxLength: 40,
+                      decoration: const InputDecoration(
+                        labelText: 'Platform identifier',
+                      ),
+                      onChanged: (v) {
+                        rows[i]['platform'] = v;
+                        change(key, rows);
+                      },
+                    ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Visible'),
+                    value: rows[i]['is_visible'] != false,
+                    onChanged: busy
+                        ? null
+                        : (v) {
+                            rows[i]['is_visible'] = v;
+                            change(key, rows);
+                          },
+                  ),
+                  if (key == 'navigation')
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Open in new tab'),
+                      value: rows[i]['open_in_new_tab'] == true,
+                      onChanged: busy
+                          ? null
+                          : (v) {
+                              rows[i]['open_in_new_tab'] = v;
+                              change(key, rows);
+                            },
+                    ),
                   TextFormField(
                     key: ValueKey('$key.$i.url.${rows.length}'),
                     focusNode: focusNodes.putIfAbsent(
@@ -906,6 +985,324 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                   {'label': '', 'url': '', 'sort_order': rows.length},
                 ]),
           child: const Text('Add link'),
+        ),
+      ],
+    );
+  }
+
+  Widget listField(String key, Map spec) {
+    final rows = List<dynamic>.from(values[key] as List? ?? const []);
+    final itemSpec = spec['items'] is Map ? spec['items'] as Map : const {};
+    final enums = itemSpec['enum'] as List?;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label(key), style: Theme.of(context).textTheme.titleMedium),
+        for (var i = 0; i < rows.length; i++)
+          Card(
+            key: ValueKey('$key-$i-${rows.length}'),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: rows[i] is Map
+                        ? key == 'store_links'
+                              ? _StoreLinkEditor(
+                                  fieldPrefix: '$key.$i',
+                                  value: Map<String, dynamic>.from(
+                                    rows[i] as Map,
+                                  ),
+                                  errors: errors,
+                                  onChanged: (v) {
+                                    rows[i] = v;
+                                    change(key, rows);
+                                  },
+                                )
+                              : _InlineMapEditor(
+                                  value: Map<String, dynamic>.from(
+                                    rows[i] as Map,
+                                  ),
+                                  onChanged: (v) {
+                                    rows[i] = v;
+                                    change(key, rows);
+                                  },
+                                )
+                        : enums != null
+                        ? DropdownButtonFormField<String>(
+                            initialValue: rows[i] as String?,
+                            decoration: InputDecoration(
+                              labelText: '${label(key)} ${i + 1}',
+                            ),
+                            items: [
+                              for (final v in enums)
+                                DropdownMenuItem(
+                                  value: v as String,
+                                  child: Text(label(v)),
+                                ),
+                            ],
+                            onChanged: (v) {
+                              rows[i] = v;
+                              change(key, rows);
+                            },
+                          )
+                        : TextFormField(
+                            initialValue: rows[i]?.toString() ?? '',
+                            maxLength: itemSpec['maxLength'] as int?,
+                            decoration: InputDecoration(
+                              labelText: '${label(key)} ${i + 1}',
+                              errorText: errors['$key.$i'],
+                            ),
+                            onChanged: (v) {
+                              rows[i] = v;
+                              change(key, rows);
+                            },
+                          ),
+                  ),
+                  IconButton(
+                    tooltip: 'Remove',
+                    onPressed: busy
+                        ? null
+                        : () {
+                            rows.removeAt(i);
+                            change(key, rows);
+                          },
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        OutlinedButton.icon(
+          onPressed:
+              busy ||
+                  (spec['maxItems'] is int && rows.length >= spec['maxItems'])
+              ? null
+              : () {
+                  if (enums != null) {
+                    rows.add(enums.first);
+                  } else if (itemSpec['type'] == 'object' ||
+                      itemSpec.containsKey(r'$ref')) {
+                    rows.add(
+                      key == 'store_links'
+                          ? <String, dynamic>{
+                              'platform': 'android',
+                              'label': '',
+                              'url': '',
+                            }
+                          : <String, dynamic>{},
+                    );
+                  } else {
+                    rows.add('');
+                  }
+                  change(key, rows);
+                },
+          icon: const Icon(Icons.add),
+          label: Text('Add ${label(key)}'),
+        ),
+        if (errors[key] != null)
+          Text(
+            errors[key]!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+      ],
+    );
+  }
+
+  Widget objectField(String key, Map spec) {
+    final current = values[key];
+    if (current is! Map) {
+      return Row(
+        children: [
+          Expanded(child: Text('${label(key)}: Not set')),
+          OutlinedButton(
+            onPressed: busy ? null : () => change(key, <String, dynamic>{}),
+            child: const Text('Configure'),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label(key), style: Theme.of(context).textTheme.titleMedium),
+        _InlineMapEditor(
+          value: Map<String, dynamic>.from(current),
+          onChanged: (v) => change(key, v),
+        ),
+        TextButton(
+          onPressed: busy ? null : () => change(key, null),
+          child: const Text('Clear'),
+        ),
+      ],
+    );
+  }
+
+  Widget configureObject(String key, Map<String, dynamic> initialValue) => Row(
+    children: [
+      Expanded(child: Text('${label(key)}: Not set')),
+      OutlinedButton(
+        key: ValueKey('configure-$key'),
+        onPressed: busy ? null : () => change(key, initialValue),
+        child: const Text('Configure'),
+      ),
+    ],
+  );
+
+  Widget footerField() {
+    final current = values['footer'];
+    if (current is! Map) {
+      return configureObject('footer', {
+        'description': '',
+        'copyright_text': '',
+        'established_year': null,
+        'footer_links': <Map<String, dynamic>>[],
+        'practice_links': <Map<String, dynamic>>[],
+      });
+    }
+    final footer = Map<String, dynamic>.from(current);
+    void update(String field, dynamic value) {
+      footer[field] = value;
+      change('footer', footer);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Footer', style: Theme.of(context).textTheme.titleMedium),
+        _NestedTextField(
+          fieldKey: 'footer.description',
+          labelText: 'Description',
+          value: footer['description'] as String?,
+          errorText: errors['footer.description'],
+          maxLines: 4,
+          onChanged: (v) => update('description', v),
+        ),
+        _NestedTextField(
+          fieldKey: 'footer.copyright_text',
+          labelText: 'Copyright text',
+          value: footer['copyright_text'] as String?,
+          errorText: errors['footer.copyright_text'],
+          onChanged: (v) => update('copyright_text', v),
+        ),
+        TextFormField(
+          key: const ValueKey('footer.established_year'),
+          initialValue: footer['established_year']?.toString() ?? '',
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: 'Established year',
+            errorText: errors['footer.established_year'],
+          ),
+          onChanged: (v) => update(
+            'established_year',
+            v.trim().isEmpty ? null : int.tryParse(v),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _NestedLinkList(
+          fieldKey: 'footer.footer_links',
+          title: 'Footer links',
+          values: footer['footer_links'] as List? ?? const [],
+          errors: errors,
+          busy: busy,
+          onChanged: (v) => update('footer_links', v),
+        ),
+        const SizedBox(height: 12),
+        _NestedLinkList(
+          fieldKey: 'footer.practice_links',
+          title: 'Practice links',
+          values: footer['practice_links'] as List? ?? const [],
+          errors: errors,
+          busy: busy,
+          onChanged: (v) => update('practice_links', v),
+        ),
+        TextButton(
+          onPressed: busy ? null : () => change('footer', null),
+          child: const Text('Clear footer'),
+        ),
+      ],
+    );
+  }
+
+  Widget sharedCtaField() {
+    final current = values['shared_cta'];
+    if (current is! Map) {
+      return configureObject('shared_cta', {
+        'eyebrow': '',
+        'title': '',
+        'description': '',
+        'button_label': '',
+        'button_url': '',
+      });
+    }
+    final cta = Map<String, dynamic>.from(current);
+    void update(String field, String value) {
+      cta[field] = value;
+      change('shared_cta', cta);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Shared CTA', style: Theme.of(context).textTheme.titleMedium),
+        for (final field in const [
+          ('eyebrow', 'Eyebrow', 1),
+          ('title', 'Title', 1),
+          ('description', 'Description', 4),
+          ('button_label', 'Button label', 1),
+          ('button_url', 'Button URL', 1),
+        ])
+          _NestedTextField(
+            fieldKey: 'shared_cta.${field.$1}',
+            labelText: field.$2,
+            value: cta[field.$1] as String?,
+            errorText: errors['shared_cta.${field.$1}'],
+            maxLines: field.$3,
+            onChanged: (v) => update(field.$1, v),
+          ),
+        TextButton(
+          onPressed: busy ? null : () => change('shared_cta', null),
+          child: const Text('Clear shared CTA'),
+        ),
+      ],
+    );
+  }
+
+  Widget legalLinksField() {
+    final current = values['legal_links'];
+    if (current is! Map) {
+      return configureObject('legal_links', {
+        'privacy_policy_url': '',
+        'terms_url': '',
+        'security_policy_url': '',
+      });
+    }
+    final legal = Map<String, dynamic>.from(current);
+    void update(String field, String value) {
+      legal[field] = value;
+      change('legal_links', legal);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Legal links', style: Theme.of(context).textTheme.titleMedium),
+        for (final field in const [
+          ('privacy_policy_url', 'Privacy policy URL'),
+          ('terms_url', 'Terms URL'),
+          ('security_policy_url', 'Security policy URL'),
+        ])
+          _NestedTextField(
+            fieldKey: 'legal_links.${field.$1}',
+            labelText: field.$2,
+            value: legal[field.$1] as String?,
+            errorText: errors['legal_links.${field.$1}'],
+            onChanged: (v) => update(field.$1, v),
+          ),
+        TextButton(
+          onPressed: busy ? null : () => change('legal_links', null),
+          child: const Text('Clear legal links'),
         ),
       ],
     );
@@ -1016,6 +1413,301 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     }
     change('gallery', rows);
   }
+}
+
+class _NestedTextField extends StatelessWidget {
+  final String fieldKey;
+  final String labelText;
+  final String? value;
+  final String? errorText;
+  final int maxLines;
+  final ValueChanged<String> onChanged;
+
+  const _NestedTextField({
+    required this.fieldKey,
+    required this.labelText,
+    required this.value,
+    required this.onChanged,
+    this.errorText,
+    this.maxLines = 1,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextFormField(
+      key: ValueKey(fieldKey),
+      initialValue: value ?? '',
+      maxLines: maxLines,
+      keyboardType: fieldKey.endsWith('url')
+          ? TextInputType.url
+          : maxLines > 1
+          ? TextInputType.multiline
+          : TextInputType.text,
+      decoration: InputDecoration(labelText: labelText, errorText: errorText),
+      onChanged: onChanged,
+    ),
+  );
+}
+
+class _NestedLinkList extends StatelessWidget {
+  final String fieldKey;
+  final String title;
+  final List values;
+  final Map<String, String> errors;
+  final bool busy;
+  final ValueChanged<List<Map<String, dynamic>>> onChanged;
+
+  const _NestedLinkList({
+    required this.fieldKey,
+    required this.title,
+    required this.values,
+    required this.errors,
+    required this.busy,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = values
+        .map((value) => Map<String, dynamic>.from(value as Map))
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleSmall),
+        for (var i = 0; i < rows.length; i++)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  _NestedTextField(
+                    fieldKey: '$fieldKey.$i.label',
+                    labelText: 'Link ${i + 1} label',
+                    value: rows[i]['label'] as String?,
+                    errorText: errors['$fieldKey.$i.label'],
+                    onChanged: (v) {
+                      rows[i]['label'] = v;
+                      onChanged(rows);
+                    },
+                  ),
+                  _NestedTextField(
+                    fieldKey: '$fieldKey.$i.url',
+                    labelText: 'URL or website path',
+                    value: rows[i]['url'] as String?,
+                    errorText: errors['$fieldKey.$i.url'],
+                    onChanged: (v) {
+                      rows[i]['url'] = v;
+                      onChanged(rows);
+                    },
+                  ),
+                  TextFormField(
+                    key: ValueKey('$fieldKey.$i.sort_order'),
+                    initialValue: '${rows[i]['sort_order'] ?? i}',
+                    keyboardType: const TextInputType.numberWithOptions(
+                      signed: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Display order',
+                      errorText: errors['$fieldKey.$i.sort_order'],
+                    ),
+                    onChanged: (v) {
+                      rows[i]['sort_order'] = int.tryParse(v) ?? i;
+                      onChanged(rows);
+                    },
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Visible'),
+                    value: rows[i]['is_visible'] != false,
+                    onChanged: busy
+                        ? null
+                        : (v) {
+                            rows[i]['is_visible'] = v;
+                            onChanged(rows);
+                          },
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Open in new tab'),
+                    value: rows[i]['open_in_new_tab'] == true,
+                    onChanged: busy
+                        ? null
+                        : (v) {
+                            rows[i]['open_in_new_tab'] = v;
+                            onChanged(rows);
+                          },
+                  ),
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () {
+                            rows.removeAt(i);
+                            onChanged(rows);
+                          },
+                    child: const Text('Remove link'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        OutlinedButton.icon(
+          key: ValueKey('add-$fieldKey'),
+          onPressed: busy || rows.length >= 20
+              ? null
+              : () => onChanged([
+                  ...rows,
+                  {
+                    'label': '',
+                    'url': '',
+                    'sort_order': rows.length,
+                    'is_visible': true,
+                    'open_in_new_tab': false,
+                  },
+                ]),
+          icon: const Icon(Icons.add),
+          label: Text('Add $title link'),
+        ),
+        if (errors[fieldKey] != null)
+          Text(
+            errors[fieldKey]!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+      ],
+    );
+  }
+}
+
+class _StoreLinkEditor extends StatelessWidget {
+  static const platforms = [
+    'android',
+    'ios',
+    'web',
+    'windows',
+    'macos',
+    'linux',
+  ];
+
+  final String fieldPrefix;
+  final Map<String, dynamic> value;
+  final Map<String, String> errors;
+  final ValueChanged<Map<String, dynamic>> onChanged;
+
+  const _StoreLinkEditor({
+    required this.fieldPrefix,
+    required this.value,
+    required this.errors,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      DropdownButtonFormField<String>(
+        key: ValueKey('$fieldPrefix.platform'),
+        initialValue: platforms.contains(value['platform'])
+            ? value['platform'] as String
+            : null,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: 'Platform',
+          errorText: errors['$fieldPrefix.platform'],
+        ),
+        items: [
+          for (final platform in platforms)
+            DropdownMenuItem(value: platform, child: Text(label(platform))),
+        ],
+        onChanged: (platform) {
+          if (platform == null) return;
+          value['platform'] = platform;
+          onChanged(value);
+        },
+      ),
+      const SizedBox(height: 8),
+      TextFormField(
+        key: ValueKey('$fieldPrefix.label'),
+        initialValue: value['label'] as String? ?? '',
+        maxLength: 80,
+        decoration: InputDecoration(
+          labelText: 'Label',
+          errorText: errors['$fieldPrefix.label'],
+        ),
+        onChanged: (text) {
+          value['label'] = text;
+          onChanged(value);
+        },
+      ),
+      TextFormField(
+        key: ValueKey('$fieldPrefix.url'),
+        initialValue: value['url'] as String? ?? '',
+        maxLength: 2048,
+        keyboardType: TextInputType.url,
+        decoration: InputDecoration(
+          labelText: 'Store URL',
+          errorText: errors['$fieldPrefix.url'],
+        ),
+        onChanged: (text) {
+          value['url'] = text;
+          onChanged(value);
+        },
+      ),
+    ],
+  );
+}
+
+class _InlineMapEditor extends StatelessWidget {
+  final Map<String, dynamic> value;
+  final ValueChanged<Map<String, dynamic>> onChanged;
+  const _InlineMapEditor({required this.value, required this.onChanged});
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      if (value.isEmpty) const Text('Add fields required for this item.'),
+      for (final entry in value.entries.toList())
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: entry.value is bool
+              ? SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(label(entry.key)),
+                  value: entry.value as bool,
+                  onChanged: (v) {
+                    value[entry.key] = v;
+                    onChanged(value);
+                  },
+                )
+              : TextFormField(
+                  initialValue: entry.value?.toString() ?? '',
+                  decoration: InputDecoration(labelText: label(entry.key)),
+                  onChanged: (v) {
+                    value[entry.key] = entry.value is int ? int.tryParse(v) : v;
+                    onChanged(value);
+                  },
+                ),
+        ),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final field in [
+            'title',
+            'label',
+            'url',
+            'description',
+            'sort_order',
+          ])
+            if (!value.containsKey(field))
+              ActionChip(
+                label: Text('Add ${label(field)}'),
+                onPressed: () {
+                  value[field] = field == 'sort_order' ? 0 : '';
+                  onChanged(value);
+                },
+              ),
+        ],
+      ),
+    ],
+  );
 }
 
 class PublishReviewScreen extends StatelessWidget {

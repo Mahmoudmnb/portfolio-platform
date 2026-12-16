@@ -1,9 +1,21 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
+import '../../../core/models/home_page_data.dart';
+import '../../../core/models/services_page_data.dart';
+
 class OurServicesView extends StatelessComponent {
+  final HomeHero? intro;
+  final List<HomeCard>? highlights;
+
+  const OurServicesView({this.intro, this.highlights});
+
   @override
   Component build(BuildContext context) {
+    final title = intro?.title ?? 'From Idea to Working Software.';
+    final highlighted = intro?.highlightedText ?? 'Working Software.';
+    final titleParts = _splitTitle(title, highlighted);
+    final items = _highlightsOrFallback(highlights);
     return section(
       classes: "relative w-full overflow-hidden px-6 lg:px-12 py-16 lg:py-24",
       [
@@ -32,7 +44,7 @@ class OurServicesView extends StatelessComponent {
                 span(
                   classes: "font-label-mono text-label-mono uppercase tracking-widest text-secondary font-medium",
                   [
-                    .text("Our Services"),
+                    .text(intro?.eyebrow ?? "Our Services"),
                   ],
                 ),
               ],
@@ -40,21 +52,22 @@ class OurServicesView extends StatelessComponent {
             h1(
               classes: "font-display-hero text-display-hero tracking-tight text-on-surface max-w-4xl mb-space-md",
               [
-                .text(" From Idea to "),
+                .text(' ${titleParts.before}'),
                 span(
                   classes:
                       "text-transparent bg-clip-text bg-gradient-to-r from-primary via-secondary to-secondary-fixed",
                   [
-                    .text("Working Software."),
+                    .text(titleParts.highlighted),
                   ],
                 ),
+                .text(titleParts.after),
               ],
             ),
             p(
               classes: "font-body-lg text-body-lg text-on-surface-variant max-w-2xl leading-relaxed mb-space-xl",
               [
                 .text(
-                  " Brothers-Tech designs and develops mobile, web, desktop, and connected software solutions built around real business needs. ",
+                  ' ${intro?.description ?? 'Brothers-Tech designs and develops mobile, web, desktop, and connected software solutions built around real business needs.'} ',
                 ),
               ],
             ),
@@ -65,72 +78,20 @@ class OurServicesView extends StatelessComponent {
                   classes:
                       "px-6 py-3 rounded-lg bg-surface-container flex flex-wrap items-center justify-between gap-y-3 gap-x-6 text-on-surface-variant font-label-mono text-label-mono",
                   [
-                    div(
-                      classes: "flex items-center gap-space-xs",
-                      [
-                        span(classes: "w-1.5 h-1.5 rounded-full bg-secondary", []),
+                    for (var index = 0; index < items.length; index++) ...[
+                      if (index > 0)
                         span(
-                          classes: "text-on-surface",
-                          [
-                            .text("5 Core Practices"),
-                          ],
+                          classes: "hidden sm:inline text-outline-variant font-mono",
+                          [.text("•")],
                         ),
-                      ],
-                    ),
-                    span(
-                      classes: "hidden sm:inline text-outline-variant font-mono",
-                      [
-                        .text("•"),
-                      ],
-                    ),
-                    div(
-                      classes: "flex items-center gap-space-xs",
-                      [
-                        span(classes: "w-1.5 h-1.5 rounded-full bg-secondary", []),
-                        span(
-                          classes: "text-on-surface",
-                          [
-                            .text("Multi-Platform Architecture"),
-                          ],
-                        ),
-                      ],
-                    ),
-                    span(
-                      classes: "hidden sm:inline text-outline-variant font-mono",
-                      [
-                        .text("•"),
-                      ],
-                    ),
-                    div(
-                      classes: "flex items-center gap-space-xs",
-                      [
-                        span(classes: "w-1.5 h-1.5 rounded-full bg-secondary", []),
-                        span(
-                          classes: "text-on-surface",
-                          [
-                            .text("Production Grade Systems"),
-                          ],
-                        ),
-                      ],
-                    ),
-                    span(
-                      classes: "hidden sm:inline text-outline-variant font-mono",
-                      [
-                        .text("•"),
-                      ],
-                    ),
-                    div(
-                      classes: "flex items-center gap-space-xs",
-                      [
-                        span(classes: "w-1.5 h-1.5 rounded-full bg-secondary", []),
-                        span(
-                          classes: "text-on-surface",
-                          [
-                            .text("Zero Vendor Lock-in"),
-                          ],
-                        ),
-                      ],
-                    ),
+                      div(
+                        classes: "flex items-center gap-space-xs",
+                        [
+                          span(classes: "w-1.5 h-1.5 rounded-full bg-secondary", []),
+                          span(classes: "text-on-surface", [.text(items[index].title)]),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ],
@@ -140,5 +101,26 @@ class OurServicesView extends StatelessComponent {
       ],
     );
   }
+
+  ({String before, String highlighted, String after}) _splitTitle(String title, String highlighted) {
+    final index = title.indexOf(highlighted);
+    if (highlighted.isEmpty || index < 0) return (before: title, highlighted: '', after: '');
+    return (
+      before: title.substring(0, index),
+      highlighted: highlighted,
+      after: title.substring(index + highlighted.length),
+    );
+  }
+
+  List<HomeCard> _highlightsOrFallback(List<HomeCard>? value) {
+    if (value == null || value.isEmpty) return _fallbackHighlights;
+    return visibleCards(value);
+  }
 }
 
+const _fallbackHighlights = [
+  HomeCard(title: '5 Core Practices'),
+  HomeCard(title: 'Multi-Platform Architecture', sortOrder: 1),
+  HomeCard(title: 'Production Grade Systems', sortOrder: 2),
+  HomeCard(title: 'Zero Vendor Lock-in', sortOrder: 3),
+];
