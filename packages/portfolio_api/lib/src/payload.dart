@@ -38,7 +38,8 @@ class WritePayload {
           !RegExp('[A-Z]').hasMatch(value) ||
           !RegExp('[a-z]').hasMatch(value) ||
           !RegExp('[0-9]').hasMatch(value)) {
-        errors['password'] = 'Use 12+ characters, upper/lower case and a number; at most 72 UTF-8 bytes';
+        errors['password'] =
+            'Use 12+ characters, upper/lower case and a number; at most 72 UTF-8 bytes';
       }
       if (_fields['password_confirmation'] != value) {
         errors['password_confirmation'] = 'Passwords must match';
@@ -54,20 +55,7 @@ class WritePayload {
     Map<String, String> errors,
   ) {
     if (s.containsKey(r'$ref')) {
-      // The only writable referenced schema is Link.
-      s = {
-        'type': 'object',
-        'properties': {
-          'label': {'type': 'string', 'maxLength': 80},
-          'url': {'type': 'string', 'maxLength': 2048, 'format': 'uri'},
-          'sort_order': {
-            'type': 'integer',
-            'minimum': -1000000,
-            'maximum': 1000000,
-          },
-        },
-        'required': ['label', 'url'],
-      };
+      s = _referencedSchema(s[r'$ref'] as String);
     }
     final type = s['type'];
     if (v == null) {
@@ -97,6 +85,9 @@ class WritePayload {
       }
       if (s['format'] == 'uri' && !safeWebUrl(v)) {
         errors[key] = 'Use HTTP(S) without credentials';
+      }
+      if (s['format'] == 'content-uri' && !safeContentLink(v)) {
+        errors[key] = 'Use HTTP(S) or a website path';
       }
       if (s['format'] == 'email' &&
           !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v)) {
@@ -136,6 +127,122 @@ class WritePayload {
       }
     }
   }
+
+  static Map<String, dynamic> _referencedSchema(String reference) {
+    final contentLink = {
+      'type': 'object',
+      'properties': {
+        'label': {'type': 'string', 'maxLength': 80},
+        'url': {'type': 'string', 'maxLength': 2048, 'format': 'content-uri'},
+        'sort_order': {
+          'type': 'integer',
+          'minimum': -1000000,
+          'maximum': 1000000,
+        },
+        'is_visible': {'type': 'boolean'},
+        'open_in_new_tab': {'type': 'boolean'},
+      },
+      'required': ['label', 'url'],
+    };
+    if (reference.endsWith('/ContentCta')) {
+      return {
+        'type': ['object', 'null'],
+        'properties': {
+          'eyebrow': {
+            'type': ['string', 'null'],
+            'maxLength': 180,
+          },
+          'title': {'type': 'string', 'maxLength': 500},
+          'description': {
+            'type': ['string', 'null'],
+            'maxLength': 5000,
+          },
+          'button_label': {'type': 'string', 'maxLength': 80},
+          'button_url': {
+            'type': 'string',
+            'maxLength': 2048,
+            'format': 'content-uri',
+          },
+        },
+        'required': ['title', 'button_label', 'button_url'],
+      };
+    }
+    if (reference.endsWith('/Footer')) {
+      return {
+        'type': ['object', 'null'],
+        'properties': {
+          'description': {
+            'type': ['string', 'null'],
+            'maxLength': 5000,
+          },
+          'copyright_text': {
+            'type': ['string', 'null'],
+            'maxLength': 500,
+          },
+          'established_year': {
+            'type': ['integer', 'null'],
+            'minimum': 1900,
+            'maximum': 2100,
+          },
+          'footer_links': {
+            'type': 'array',
+            'maxItems': 20,
+            'items': contentLink,
+          },
+          'practice_links': {
+            'type': 'array',
+            'maxItems': 20,
+            'items': contentLink,
+          },
+        },
+      };
+    }
+    if (reference.endsWith('/LegalLinks')) {
+      return {
+        'type': ['object', 'null'],
+        'properties': {
+          for (final field in [
+            'privacy_policy_url',
+            'terms_url',
+            'security_policy_url',
+          ])
+            field: {
+              'type': ['string', 'null'],
+              'maxLength': 2048,
+              'format': 'content-uri',
+            },
+        },
+      };
+    }
+    if (reference.endsWith('/PageSeoWrite')) {
+      return {
+        'type': 'object',
+        'properties': {
+          'title': {'type': 'string', 'maxLength': 180},
+          'meta_description': {'type': 'string', 'maxLength': 500},
+          'canonical_url': {
+            'type': ['string', 'null'],
+            'maxLength': 2048,
+            'format': 'uri',
+          },
+          for (final field in ['og_title', 'twitter_title'])
+            field: {
+              'type': ['string', 'null'],
+              'maxLength': 180,
+            },
+          for (final field in ['og_description', 'twitter_description'])
+            field: {
+              'type': ['string', 'null'],
+              'maxLength': 500,
+            },
+          'robots_index': {'type': 'boolean'},
+          'robots_follow': {'type': 'boolean'},
+        },
+        'required': ['title', 'meta_description'],
+      };
+    }
+    return contentLink;
+  }
 }
 
 bool safeWebUrl(String value) {
@@ -145,6 +252,9 @@ bool safeWebUrl(String value) {
       uri.host.isNotEmpty &&
       uri.userInfo.isEmpty;
 }
+
+bool safeContentLink(String value) =>
+    RegExp(r'^/(?!/)[a-zA-Z0-9/_-]*$').hasMatch(value) || safeWebUrl(value);
 
 Map<String, dynamic> patchDiff(
   Map<String, dynamic> before,

@@ -32,8 +32,9 @@ class TeamMember {
       bio: json['bio'] as String,
       sortOrder: json['sort_order'] as int? ?? 0,
       photo: json['photo'] != null ? Photo.fromJson(json['photo'] as Map<String, dynamic>) : null,
-      links:
-          (json['links'] as List<dynamic>?)?.map((e) => DeveloperLink.fromJson(e as Map<String, dynamic>)).toList() ??
+      links: (json['links'] as List<dynamic>?)
+              ?.map((e) => DeveloperLink.fromJson(e as Map<String, dynamic>))
+              .toList() ??
           [],
       createdAt: json['created_at'] != null ? DateTime.parse(json['created_at'] as String) : null,
       updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at'] as String) : null,
@@ -41,17 +42,17 @@ class TeamMember {
   }
 
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'slug': slug,
-    'name': name,
-    'role_title': roleTitle,
-    'bio': bio,
-    'sort_order': sortOrder,
-    'photo': photo?.toJson(),
-    'links': links.map((e) => e.toJson()).toList(),
-    'created_at': createdAt?.toIso8601String(),
-    'updated_at': updatedAt?.toIso8601String(),
-  };
+        'id': id,
+        'slug': slug,
+        'name': name,
+        'role_title': roleTitle,
+        'bio': bio,
+        'sort_order': sortOrder,
+        'photo': photo?.toJson(),
+        'links': links.map((e) => e.toJson()).toList(),
+        'created_at': createdAt?.toIso8601String(),
+        'updated_at': updatedAt?.toIso8601String(),
+      };
 }
 
 class Photo {
@@ -60,7 +61,6 @@ class Photo {
   final int height;
   final String url;
   final String thumbnailUrl;
-  final String? alt;
 
   const Photo({
     required this.id,
@@ -68,7 +68,6 @@ class Photo {
     required this.height,
     required this.url,
     required this.thumbnailUrl,
-    this.alt,
   });
 
   factory Photo.fromJson(Map<String, dynamic> json) {
@@ -78,18 +77,16 @@ class Photo {
       height: json['height'] as int,
       url: json['url'] as String,
       thumbnailUrl: json['thumbnail_url'] as String,
-      alt: json['alt'] as String?,
     );
   }
 
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'width': width,
-    'height': height,
-    'url': url,
-    'thumbnail_url': thumbnailUrl,
-    'alt': alt,
-  };
+        'id': id,
+        'width': width,
+        'height': height,
+        'url': url,
+        'thumbnail_url': thumbnailUrl,
+      };
 }
 
 class DeveloperLink {
@@ -112,8 +109,8 @@ class DeveloperLink {
   }
 
   Map<String, dynamic> toJson() => {
-    'label': label,
-    'url': url,
-    'sort_order': sortOrder,
-  };
+        'label': label,
+        'url': url,
+        'sort_order': sortOrder,
+      };
 }

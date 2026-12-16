@@ -8,27 +8,27 @@ import '../../../core/utils/app_constants.dart';
 
 @client
 class ContactFormView extends StatefulComponent {
+  final String? nameLabel;
+  final String? emailLabel;
+  final String? subjectLabel;
+  final String? messageLabel;
+  final String? submitLabel;
+  final String? sendingLabel;
+  final String? successMessage;
+  final String? errorMessage;
+  final String? confidentialityNote;
+
   const ContactFormView({
-    this.nameLabel = 'Your Name',
-    this.emailLabel = 'Work Email',
-    this.subjectLabel = 'Subject',
-    this.messageLabel = 'Tell us about your project',
-    this.submitLabel = 'Send Inquiry',
-    this.sendingLabel = 'Sending...',
-    this.successMessage = 'Your inquiry has been received.',
-    this.errorMessage = "We couldn't send your inquiry. Please try again shortly.",
-    this.confidentialityNote = 'Your project details remain confidential',
-    super.key,
+    this.nameLabel,
+    this.emailLabel,
+    this.subjectLabel,
+    this.messageLabel,
+    this.submitLabel,
+    this.sendingLabel,
+    this.successMessage,
+    this.errorMessage,
+    this.confidentialityNote,
   });
-  final String nameLabel;
-  final String emailLabel;
-  final String subjectLabel;
-  final String messageLabel;
-  final String submitLabel;
-  final String sendingLabel;
-  final String successMessage;
-  final String errorMessage;
-  final String confidentialityNote;
 
   @override
   State createState() => ContactFormViewState();
@@ -150,7 +150,7 @@ class ContactFormViewState extends State<ContactFormView> {
       } else if (res.statusCode == 429) {
         error = "Too many requests. Please wait a moment and try again.";
       } else {
-        error = component.errorMessage;
+        error = component.errorMessage ?? "We couldn't send your inquiry. Please try again shortly.";
       }
     } catch (_) {
       error = "We couldn't reach the server. Check your connection and try again.";
@@ -196,7 +196,7 @@ class ContactFormViewState extends State<ContactFormView> {
                               [
                                 span(
                                   [
-                                    .text(component.nameLabel),
+                                    .text(component.nameLabel ?? 'Your Name'),
                                   ],
                                 ),
                               ],
@@ -236,7 +236,7 @@ class ContactFormViewState extends State<ContactFormView> {
                               [
                                 span(
                                   [
-                                    .text(component.emailLabel),
+                                    .text(component.emailLabel ?? 'Work Email'),
                                   ],
                                 ),
                               ],
@@ -278,7 +278,7 @@ class ContactFormViewState extends State<ContactFormView> {
                           [
                             span(
                               [
-                                .text(component.subjectLabel),
+                                .text(component.subjectLabel ?? 'Subject'),
                               ],
                             ),
                           ],
@@ -310,7 +310,7 @@ class ContactFormViewState extends State<ContactFormView> {
                           [
                             span(
                               [
-                                .text(component.messageLabel),
+                                .text(component.messageLabel ?? 'Tell us about your project'),
                               ],
                             ),
                           ],
@@ -378,14 +378,14 @@ class ContactFormViewState extends State<ContactFormView> {
                               ),
                               span(
                                 [
-                                  .text(component.sendingLabel),
+                                  .text(component.sendingLabel ?? 'Sending...'),
                                 ],
                               ),
                             ] else ...[
                               // Normal State
                               span(
                                 [
-                                  .text(component.submitLabel),
+                                  .text(component.submitLabel ?? 'Send Inquiry'),
                                 ],
                               ),
                               span(
@@ -431,7 +431,7 @@ class ContactFormViewState extends State<ContactFormView> {
                             ),
                             span(
                               [
-                                .text(component.confidentialityNote),
+                                .text(component.confidentialityNote ?? 'Your project details remain confidential'),
                               ],
                             ),
                           ],
@@ -450,22 +450,11 @@ class ContactFormViewState extends State<ContactFormView> {
                               .text("check_circle"),
                             ],
                           ),
-                          div(
-                            classes: "text-body-sm font-body-sm",
+                          p(
+                            classes: "text-body-sm font-body-sm font-medium text-on-surface",
                             [
-                              p(
-                                classes: "font-medium text-on-surface",
-                                [
-                                  .text(component.successMessage),
-                                ],
-                              ),
-                              p(
-                                classes: "text-on-surface-variant mt-0.5",
-                                [
-                                  .text(
-                                    " We will review your notes and reply directly to your work email. ",
-                                  ),
-                                ],
+                              .text(
+                                ' ${component.successMessage ?? 'Your inquiry has been received. We’ll review it and contact you shortly.'} ',
                               ),
                             ],
                           ),

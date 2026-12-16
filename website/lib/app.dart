@@ -1,48 +1,45 @@
-import 'package:jaspr/jaspr.dart';
+import 'package:jaspr/server.dart';
 import 'package:jaspr_router/jaspr_router.dart';
 
+import 'core/api/site_settings_client.dart';
 import 'pages/about/about_page.dart';
 import 'pages/contact/contact_page.dart';
 import 'pages/home/home_page.dart';
 import 'pages/projects/projects_page.dart';
-import 'pages/projects/project_detail_page.dart';
 import 'pages/services/services_page.dart';
 
-class App extends StatelessComponent {
+class App extends AsyncStatelessComponent {
   const App({super.key});
 
   @override
-  Component build(BuildContext context) {
+  Future<Component> build(BuildContext context) async {
+    final settings = await SiteSettingsClient().fetch();
     return Router(
       routes: [
         Route(
           path: '/',
           title: 'Brothers-Tech | Software That Moves Businesses Forward',
-          builder: (_, _) => const HomePage(),
+          builder: (_, _) => HomePage(settings: settings),
         ),
         Route(
           path: '/services',
           title: 'Services | Brothers-Tech',
-          builder: (_, _) => const ServicesPage(),
+          builder: (_, _) => ServicesPage(settings: settings),
         ),
         Route(
           path: '/projects',
           title: 'Projects | Brothers-Tech',
-          builder: (_, _) => const ProjectsPage(),
-        ),
-        Route(
-          path: '/projects/:slug',
-          builder: (_, state) => ProjectDetailPage(slug: state.params['slug']!),
+          builder: (_, _) => ProjectsPage(settings: settings),
         ),
         Route(
           path: '/about',
           title: 'About | Brothers-Tech',
-          builder: (_, _) => const AboutPage(),
+          builder: (_, _) => AboutPage(settings: settings),
         ),
         Route(
           path: '/contact',
           title: 'Contact | Brothers-Tech',
-          builder: (_, _) => const ContactPage(),
+          builder: (_, _) => ContactPage(settings: settings),
         ),
       ],
     );
