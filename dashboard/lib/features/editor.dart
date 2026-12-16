@@ -737,6 +737,9 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     if (key == 'links' || key == 'social_links' || key == 'navigation') {
       return links(key);
     }
+    if (key == 'footer') return footerField();
+    if (key == 'shared_cta') return sharedCtaField();
+    if (key == 'legal_links') return legalLinksField();
     if (value is List || t == 'array') return listField(key, s);
     if (value is Map || t == 'object') return objectField(key, s);
     if (t == 'boolean') {
@@ -1136,6 +1139,175 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     );
   }
 
+  Widget configureObject(String key, Map<String, dynamic> initialValue) => Row(
+    children: [
+      Expanded(child: Text('${label(key)}: Not set')),
+      OutlinedButton(
+        key: ValueKey('configure-$key'),
+        onPressed: busy ? null : () => change(key, initialValue),
+        child: const Text('Configure'),
+      ),
+    ],
+  );
+
+  Widget footerField() {
+    final current = values['footer'];
+    if (current is! Map) {
+      return configureObject('footer', {
+        'description': '',
+        'copyright_text': '',
+        'established_year': null,
+        'footer_links': <Map<String, dynamic>>[],
+        'practice_links': <Map<String, dynamic>>[],
+      });
+    }
+    final footer = Map<String, dynamic>.from(current);
+    void update(String field, dynamic value) {
+      footer[field] = value;
+      change('footer', footer);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Footer', style: Theme.of(context).textTheme.titleMedium),
+        _NestedTextField(
+          fieldKey: 'footer.description',
+          labelText: 'Description',
+          value: footer['description'] as String?,
+          errorText: errors['footer.description'],
+          maxLines: 4,
+          onChanged: (v) => update('description', v),
+        ),
+        _NestedTextField(
+          fieldKey: 'footer.copyright_text',
+          labelText: 'Copyright text',
+          value: footer['copyright_text'] as String?,
+          errorText: errors['footer.copyright_text'],
+          onChanged: (v) => update('copyright_text', v),
+        ),
+        TextFormField(
+          key: const ValueKey('footer.established_year'),
+          initialValue: footer['established_year']?.toString() ?? '',
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: 'Established year',
+            errorText: errors['footer.established_year'],
+          ),
+          onChanged: (v) => update(
+            'established_year',
+            v.trim().isEmpty ? null : int.tryParse(v),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _NestedLinkList(
+          fieldKey: 'footer.footer_links',
+          title: 'Footer links',
+          values: footer['footer_links'] as List? ?? const [],
+          errors: errors,
+          busy: busy,
+          onChanged: (v) => update('footer_links', v),
+        ),
+        const SizedBox(height: 12),
+        _NestedLinkList(
+          fieldKey: 'footer.practice_links',
+          title: 'Practice links',
+          values: footer['practice_links'] as List? ?? const [],
+          errors: errors,
+          busy: busy,
+          onChanged: (v) => update('practice_links', v),
+        ),
+        TextButton(
+          onPressed: busy ? null : () => change('footer', null),
+          child: const Text('Clear footer'),
+        ),
+      ],
+    );
+  }
+
+  Widget sharedCtaField() {
+    final current = values['shared_cta'];
+    if (current is! Map) {
+      return configureObject('shared_cta', {
+        'eyebrow': '',
+        'title': '',
+        'description': '',
+        'button_label': '',
+        'button_url': '',
+      });
+    }
+    final cta = Map<String, dynamic>.from(current);
+    void update(String field, String value) {
+      cta[field] = value;
+      change('shared_cta', cta);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Shared CTA', style: Theme.of(context).textTheme.titleMedium),
+        for (final field in const [
+          ('eyebrow', 'Eyebrow', 1),
+          ('title', 'Title', 1),
+          ('description', 'Description', 4),
+          ('button_label', 'Button label', 1),
+          ('button_url', 'Button URL', 1),
+        ])
+          _NestedTextField(
+            fieldKey: 'shared_cta.${field.$1}',
+            labelText: field.$2,
+            value: cta[field.$1] as String?,
+            errorText: errors['shared_cta.${field.$1}'],
+            maxLines: field.$3,
+            onChanged: (v) => update(field.$1, v),
+          ),
+        TextButton(
+          onPressed: busy ? null : () => change('shared_cta', null),
+          child: const Text('Clear shared CTA'),
+        ),
+      ],
+    );
+  }
+
+  Widget legalLinksField() {
+    final current = values['legal_links'];
+    if (current is! Map) {
+      return configureObject('legal_links', {
+        'privacy_policy_url': '',
+        'terms_url': '',
+        'security_policy_url': '',
+      });
+    }
+    final legal = Map<String, dynamic>.from(current);
+    void update(String field, String value) {
+      legal[field] = value;
+      change('legal_links', legal);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Legal links', style: Theme.of(context).textTheme.titleMedium),
+        for (final field in const [
+          ('privacy_policy_url', 'Privacy policy URL'),
+          ('terms_url', 'Terms URL'),
+          ('security_policy_url', 'Security policy URL'),
+        ])
+          _NestedTextField(
+            fieldKey: 'legal_links.${field.$1}',
+            labelText: field.$2,
+            value: legal[field.$1] as String?,
+            errorText: errors['legal_links.${field.$1}'],
+            onChanged: (v) => update(field.$1, v),
+          ),
+        TextButton(
+          onPressed: busy ? null : () => change('legal_links', null),
+          child: const Text('Clear legal links'),
+        ),
+      ],
+    );
+  }
+
   Widget gallery() {
     final rows = (values['gallery'] as List? ?? [])
         .map((e) => Map<String, dynamic>.from(e as Map))
@@ -1240,6 +1412,170 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       rows[i]['sort_order'] = i;
     }
     change('gallery', rows);
+  }
+}
+
+class _NestedTextField extends StatelessWidget {
+  final String fieldKey;
+  final String labelText;
+  final String? value;
+  final String? errorText;
+  final int maxLines;
+  final ValueChanged<String> onChanged;
+
+  const _NestedTextField({
+    required this.fieldKey,
+    required this.labelText,
+    required this.value,
+    required this.onChanged,
+    this.errorText,
+    this.maxLines = 1,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextFormField(
+      key: ValueKey(fieldKey),
+      initialValue: value ?? '',
+      maxLines: maxLines,
+      keyboardType: fieldKey.endsWith('url')
+          ? TextInputType.url
+          : maxLines > 1
+          ? TextInputType.multiline
+          : TextInputType.text,
+      decoration: InputDecoration(labelText: labelText, errorText: errorText),
+      onChanged: onChanged,
+    ),
+  );
+}
+
+class _NestedLinkList extends StatelessWidget {
+  final String fieldKey;
+  final String title;
+  final List values;
+  final Map<String, String> errors;
+  final bool busy;
+  final ValueChanged<List<Map<String, dynamic>>> onChanged;
+
+  const _NestedLinkList({
+    required this.fieldKey,
+    required this.title,
+    required this.values,
+    required this.errors,
+    required this.busy,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = values
+        .map((value) => Map<String, dynamic>.from(value as Map))
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleSmall),
+        for (var i = 0; i < rows.length; i++)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  _NestedTextField(
+                    fieldKey: '$fieldKey.$i.label',
+                    labelText: 'Link ${i + 1} label',
+                    value: rows[i]['label'] as String?,
+                    errorText: errors['$fieldKey.$i.label'],
+                    onChanged: (v) {
+                      rows[i]['label'] = v;
+                      onChanged(rows);
+                    },
+                  ),
+                  _NestedTextField(
+                    fieldKey: '$fieldKey.$i.url',
+                    labelText: 'URL or website path',
+                    value: rows[i]['url'] as String?,
+                    errorText: errors['$fieldKey.$i.url'],
+                    onChanged: (v) {
+                      rows[i]['url'] = v;
+                      onChanged(rows);
+                    },
+                  ),
+                  TextFormField(
+                    key: ValueKey('$fieldKey.$i.sort_order'),
+                    initialValue: '${rows[i]['sort_order'] ?? i}',
+                    keyboardType: const TextInputType.numberWithOptions(
+                      signed: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Display order',
+                      errorText: errors['$fieldKey.$i.sort_order'],
+                    ),
+                    onChanged: (v) {
+                      rows[i]['sort_order'] = int.tryParse(v) ?? i;
+                      onChanged(rows);
+                    },
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Visible'),
+                    value: rows[i]['is_visible'] != false,
+                    onChanged: busy
+                        ? null
+                        : (v) {
+                            rows[i]['is_visible'] = v;
+                            onChanged(rows);
+                          },
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Open in new tab'),
+                    value: rows[i]['open_in_new_tab'] == true,
+                    onChanged: busy
+                        ? null
+                        : (v) {
+                            rows[i]['open_in_new_tab'] = v;
+                            onChanged(rows);
+                          },
+                  ),
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () {
+                            rows.removeAt(i);
+                            onChanged(rows);
+                          },
+                    child: const Text('Remove link'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        OutlinedButton.icon(
+          key: ValueKey('add-$fieldKey'),
+          onPressed: busy || rows.length >= 20
+              ? null
+              : () => onChanged([
+                  ...rows,
+                  {
+                    'label': '',
+                    'url': '',
+                    'sort_order': rows.length,
+                    'is_visible': true,
+                    'open_in_new_tab': false,
+                  },
+                ]),
+          icon: const Icon(Icons.add),
+          label: Text('Add $title link'),
+        ),
+        if (errors[fieldKey] != null)
+          Text(
+            errors[fieldKey]!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+      ],
+    );
   }
 }
 

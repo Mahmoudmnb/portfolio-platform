@@ -1,7 +1,7 @@
 # Website-to-backend completion handoff
 
 **Prepared:** 2026-12-06  
-**Backend follow-up:** 2026-12-09
+**Backend follow-up:** 2026-12-12
 
 **Website:** Brothers-Tech  
 **Purpose:** make every public website area manageable through the backend without losing the current static content or design.
@@ -34,11 +34,11 @@ Run the new diagnostic command from `backend/` with the same verified PHP binary
 /VERIFIED/PHP85 artisan app:check-website-integration --no-interaction
 ```
 
-It prints the CLI PHP version and checks GD JPEG/PNG/WebP support, CLI job timeouts, database queue configuration, reservation timing, local storage permissions, the settings singleton, the seeded contact email, stale queued work, and stalled/failed media. Exit `0` means all executed checks passed; exit `1` means at least one check failed or could not be completed. Query exceptions produce only a generic failed check, without SQL, credentials, queue payloads or inquiry content. A failed singleton check can also mean the database/schema is inaccessible; confirm connectivity and migrations before seeding.
+It prints the CLI PHP version and checks GD JPEG/PNG/WebP support, CLI job timeouts, database queue configuration, reservation timing, local storage permissions, applied application migrations, absolute HTTP(S) media URLs without credentials, the settings singleton, the seeded contact email, stale queued work, and stalled/failed media. The URL check uses the configured adapter without fetching or printing the URL. Exit `0` means all executed checks passed; exit `1` means at least one check failed or could not be completed. Query exceptions produce only a generic failed check, without SQL, credentials, queue payloads or inquiry content. A failed singleton check can also mean the database/schema is inaccessible; confirm connectivity and migrations before seeding.
 
 The command does not create settings, write files, dispatch/consume/retry jobs, or publish pages. It reads configured databases and filesystem metadata. Remote S3 media is explicitly skipped and requires a separate controlled upload. Local permission checks apply only to the invoking CLI user; verify the web user separately. A pass cannot prove cron execution, correct database selection, public media URLs, complete copy, or website rendering. The contact-email check detects the seeded `@example.test` value only; manually review all settings for placeholders.
 
-Local verification now covers missing-settings recovery and repeated safe seeding without overwriting edited settings; an actual database worker processing a PNG into both WebP variants; and exhausted processing retries changing media to `failed`. Tests also verify that diagnosis leaves missing settings, media and queued jobs unchanged. See [progress evidence](../../docs/backend-progress.md) for engine versions, full check results and dependency-audit findings. No hosted database or production queue was changed.
+Local regression coverage includes missing-settings recovery and repeated safe seeding without overwriting edited settings; actual database workers processing JPEG, PNG and WebP inputs into both WebP variants; and exhausted processing retries changing media to `failed`. Tests also cover pending-migration detection, invalid URL configuration, and diagnosis leaving missing settings, migrations, media and queued jobs unchanged. The cron wrapper distinguishes harmless lock contention from operational locking failures. See [progress evidence](../../docs/backend-progress.md) for executed engine versions, full check results and dependency-audit findings. No hosted database or production queue was changed.
 
 ## Existing integration that should be kept
 
@@ -186,8 +186,10 @@ Start with `app:check-website-integration`; it identifies prerequisites to inves
 4. Verify Hostinger cron runs the supplied wrapper every minute using the account's real paths:
 
    ```sh
-   PORTFOLIO_PHP=/VERIFIED/PHP85 /bin/sh /home/ACCOUNT/apps/portfolio/backend/scripts/cron-queue.sh
+   /usr/bin/env PORTFOLIO_PHP=/VERIFIED/PHP85 /bin/sh /home/ACCOUNT/apps/portfolio/backend/scripts/cron-queue.sh
    ```
+
+   Use `env` so hPanel's outer `timeout` receives an executable rather than a shell variable assignment. Keep the five every-minute schedule fields separate from the command.
 
 5. Check cron output, the `jobs` table, and failed jobs. Run `php artisan queue:failed` with the verified production CLI PHP binary.
 6. After correcting the cause, upload one controlled JPEG/PNG/WebP and confirm it changes from `processing` to `ready` and has both display and thumbnail URLs.

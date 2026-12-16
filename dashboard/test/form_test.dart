@@ -12,16 +12,50 @@ import 'support.dart';
 class SavingApi extends FakeApi {
   final writes = <Json>[];
   Object? failure;
+  Json settingsValue = {
+    'site_title': 'Brothers-Tech',
+    'tagline': 'Software that moves businesses forward',
+    'introduction': 'Studio introduction',
+    'contact_email': 'hello@example.test',
+    'availability': 'available',
+    'default_seo_title': 'Brothers-Tech',
+    'default_seo_description': 'Software studio',
+    'social_links': <Json>[],
+    'logo_media_id': null,
+    'phone': null,
+    'location': null,
+    'availability_text': null,
+    'navigation': <Json>[],
+    'footer': null,
+    'shared_cta': null,
+    'legal_links': null,
+    'logo_light_media_id': null,
+    'logo_dark_media_id': null,
+    'favicon_media_id': null,
+  };
+
   @override
   Future<Json> save(Resource r, WritePayload payload, {int? id}) async {
     if (failure != null) throw failure!;
     writes.add(payload.toJson());
     return {'id': 7, ...payload.toJson()};
   }
+
+  @override
+  Future<Json> settings() async => Map<String, dynamic>.from(settingsValue);
+
+  @override
+  Future<Json> putSettings(WritePayload payload) async {
+    if (failure != null) throw failure!;
+    final write = payload.toJson();
+    writes.add(write);
+    settingsValue = Map<String, dynamic>.from(write);
+    return settingsValue;
+  }
 }
 
 void main() {
-  Future<SavingApi> open(WidgetTester tester) async {
+  Future<SavingApi> open(WidgetTester tester, {String path = 'entries'}) async {
     final api = SavingApi();
     final session = OwnerSession(
       'https://example.test/api/v1',
@@ -38,9 +72,7 @@ void main() {
               body: TextButton(
                 onPressed: () => Navigator.push(
                   context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => const EditorScreen('entries'),
-                  ),
+                  MaterialPageRoute<void>(builder: (_) => EditorScreen(path)),
                 ),
                 child: const Text('Open editor'),
               ),
@@ -52,6 +84,17 @@ void main() {
     await tester.tap(find.text('Open editor'));
     await tester.pumpAndSettle();
     return api;
+  }
+
+  Future<void> fillNested(WidgetTester tester, String key, String value) async {
+    final finder = find.byKey(ValueKey(key));
+    await tester.scrollUntilVisible(
+      finder,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.enterText(finder, value);
+    await tester.pump();
   }
 
   Future<void> fill(WidgetTester tester, String key, String value) async {
@@ -133,6 +176,112 @@ void main() {
     ]);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'site settings expose and save typed footer CTA and legal fields',
+    (tester) async {
+      final api = await open(tester, path: 'site-settings');
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('configure-footer')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('configure-footer')));
+      await tester.pump();
+      await fillNested(
+        tester,
+        'footer.description',
+        'Reliable software studio.',
+      );
+      await fillNested(
+        tester,
+        'footer.copyright_text',
+        '© 2026 Brothers-Tech. All rights reserved.',
+      );
+      await fillNested(tester, 'footer.established_year', '2024');
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('add-footer.footer_links')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('add-footer.footer_links')));
+      await tester.pump();
+      await fillNested(tester, 'footer.footer_links.0.label', 'Contact');
+      await fillNested(tester, 'footer.footer_links.0.url', '/contact');
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('configure-shared_cta')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('configure-shared_cta')));
+      await tester.pump();
+      await fillNested(tester, 'shared_cta.eyebrow', 'Start a Project');
+      await fillNested(
+        tester,
+        'shared_cta.title',
+        'Let’s build something useful together.',
+      );
+      await fillNested(
+        tester,
+        'shared_cta.description',
+        'Tell us about your product or business challenge.',
+      );
+      await fillNested(tester, 'shared_cta.button_label', 'Contact Us');
+      await fillNested(tester, 'shared_cta.button_url', '/contact');
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('configure-legal_links')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('configure-legal_links')));
+      await tester.pump();
+      await fillNested(tester, 'legal_links.privacy_policy_url', '/privacy');
+      await fillNested(tester, 'legal_links.terms_url', '/terms');
+      await fillNested(tester, 'legal_links.security_policy_url', '/security');
+
+      await tester.scrollUntilVisible(
+        find.text('Save changes'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Save changes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save settings'));
+      await tester.pumpAndSettle();
+
+      expect(api.writes, hasLength(1));
+      expect(api.writes.single['footer'], {
+        'description': 'Reliable software studio.',
+        'copyright_text': '© 2026 Brothers-Tech. All rights reserved.',
+        'established_year': 2024,
+        'footer_links': [
+          {
+            'label': 'Contact',
+            'url': '/contact',
+            'sort_order': 0,
+            'is_visible': true,
+            'open_in_new_tab': false,
+          },
+        ],
+        'practice_links': <dynamic>[],
+      });
+      expect(api.writes.single['shared_cta'], {
+        'eyebrow': 'Start a Project',
+        'title': 'Let’s build something useful together.',
+        'description': 'Tell us about your product or business challenge.',
+        'button_label': 'Contact Us',
+        'button_url': '/contact',
+      });
+      expect(api.writes.single['legal_links'], {
+        'privacy_policy_url': '/privacy',
+        'terms_url': '/terms',
+        'security_policy_url': '/security',
+      });
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets(
     'dirty system back requires confirmation and discard clears draft',
     (tester) async {
