@@ -9,7 +9,7 @@ dependencies:
     sdk: flutter
   portfolio_api:
     path: ../packages/portfolio_api
-  dio: ^5.11.1
+  dio: ^5.12.0
   flutter_svg: ^2.5.1
   flutter_riverpod: ^3.4.3
   go_router: ^18.2.0
